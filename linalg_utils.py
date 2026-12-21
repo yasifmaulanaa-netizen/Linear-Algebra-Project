@@ -312,3 +312,62 @@ def reconstruct_svd_image(svd_data: SvdImageDecomposition, rank_k: int) -> tuple
         "psnr_db": psnr,
         "storage_pct": storage_ratio * 100.0,
     }
+
+import numpy as np
+from PIL import Image
+
+
+def vector_ops_2d(a: np.ndarray, b: np.ndarray, scalar: float = 1.0):
+    dot = float(np.dot(a, b))
+    norm_a = float(np.linalg.norm(a))
+    norm_b = float(np.linalg.norm(b))
+    angle_deg = None
+    if norm_a > 0 and norm_b > 0:
+        cos_theta = np.clip(dot / (norm_a * norm_b), -1.0, 1.0)
+        angle_deg = float(np.degrees(np.arccos(cos_theta)))
+    proj_b_on_a = (dot / (norm_a**2) * a) if norm_a > 0 else np.zeros_like(a)
+
+    return {
+        "add": a + b,
+        "sub": a - b,
+        "scaled_a": scalar * a,
+        "dot": dot,
+        "norm_a": norm_a,
+        "norm_b": norm_b,
+        "angle_deg": angle_deg,
+        "proj_b_on_a": proj_b_on_a,
+    }
+
+
+def transform_matrix_2d(kind: str, angle_deg: float = 30.0, sx: float = 1.0, sy: float = 1.0, shx: float = 0.0, shy: float = 0.0):
+    theta = np.radians(angle_deg)
+    if kind == "Rotation":
+        return np.array([[np.cos(theta), -np.sin(theta)], [np.sin(theta), np.cos(theta)]], dtype=float)
+    if kind == "Scaling":
+        return np.array([[sx, 0.0], [0.0, sy]], dtype=float)
+    if kind == "Reflection (X-axis)":
+        return np.array([[1.0, 0.0], [0.0, -1.0]], dtype=float)
+    if kind == "Reflection (Y-axis)":
+        return np.array([[-1.0, 0.0], [0.0, 1.0]], dtype=float)
+    if kind == "Shearing":
+        return np.array([[1.0, shx], [shy, 1.0]], dtype=float)
+    return np.eye(2, dtype=float)
+
+
+def apply_image_transform(img: Image.Image, kind: str, angle_deg: float = 30.0, sx: float = 1.0, sy: float = 1.0, shx: float = 0.0, shy: float = 0.0) -> Image.Image:
+    rgb = img.convert("RGB")
+    if kind == "Rotation":
+        return rgb.rotate(-angle_deg, resample=Image.Resampling.BICUBIC, expand=True)
+    if kind == "Reflection (X-axis)":
+        return rgb.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    if kind == "Reflection (Y-axis)":
+        return rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    w, h = rgb.size
+    A = transform_matrix_2d(kind, angle_deg=angle_deg, sx=sx, sy=sy, shx=shx, shy=shy)
+    det = np.linalg.det(A)
+    if abs(det) < 1e-6:
+        return rgb
+    inv_A = np.linalg.inv(A)
+    # Affine mapping untuk Pillow (a, b, c, d, e, f)
+    return rgb.transform((w, h), Image.Transform.AFFINE, (inv_A[0, 0], inv_A[0, 1], 0.0, inv_A[1, 0], inv_A[1, 1], 0.0), resample=Image.Resampling.BICUBIC)

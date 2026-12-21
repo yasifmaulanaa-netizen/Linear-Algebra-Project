@@ -1,525 +1,726 @@
-"""Linear Algebra Studio: Interactive 2D/3D transformations, vector geometry, and image SVD lab."""
-
 from __future__ import annotations
 
 import io
 import math
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import plotly.graph_objects as go
+from PIL import Image, ImageDraw
 import streamlit as st
-from PIL import Image
-
-from linalg_utils import (
-    analyze_matrix,
-    apply_centered_affine_image,
-    compute_image_svd,
-    create_sample_image,
-    interpolate_matrix,
-    projection_matrix_2d,
-    reconstruct_svd_image,
-    reflection_matrix_2d,
-    rotation_matrix_2d,
-    rotation_matrix_3d,
-    scaling_matrix_2d,
-    shear_matrix_2d,
-    transform_points,
-    unit_cube_edges,
-    vector_pair_metrics,
-)
 
 st.set_page_config(
-    page_title="Linear Algebra Studio",
+    page_title="VECTORIA — Linear Algebra Laboratory",
     page_icon="📐",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
+TEAM_NAME = "NYHIX"
 
-def _format_matrix_latex(matrix: np.ndarray) -> str:
-    rows = [" & ".join(f"{val:.2f}" for val in row) for row in matrix]
-    return r"\begin{bmatrix}" + r" \\ ".join(rows) + r"\end{bmatrix}"
+TEAM_MEMBERS = [
+    {
+        "name": "Noviyanti Vandinputri",
+        "role": "Team Member",
+        "batch": "Batch 2025",
+        "major": "Industrial Engineering",
+        "photo": "assets/team/noviyanti.jpg",
+    },
+    {
+        "name": "Halim",
+        "role": "Team Member",
+        "batch": "Batch 2025",
+        "major": "Industrial Engineering",
+        "photo": "assets/team/halim.jpg",
+    },
+    {
+        "name": "Yasif Maulana Nasrullah",
+        "role": "Team Member",
+        "batch": "Batch 2025",
+        "major": "Industrial Engineering",
+        "photo": "assets/team/yasif.jpg",
+    },
+]
+
+PAGES = [
+    "Home",
+    "Vector Operations and Visualization",
+    "Geometric Transformations",
+]
+
+EIGHT_OPS = [
+    "Vector Addition",
+    "Vector Subtraction",
+    "Scalar Multiplication",
+    "Dot Product",
+    "Cross Product",
+    "Vector Magnitude",
+    "Angle Between Two Vectors",
+    "Vector Projection",
+]
+
+FIVE_TRANSFORMS = [
+    "Rotation",
+    "Scaling",
+    "Reflection",
+    "Shearing",
+    "Translation",
+]
 
 
-def _format_eigenvalue(val: complex) -> str:
-    if abs(val.imag) < 1e-7:
-        return f"{val.real:.3f}"
-    sign = "+" if val.imag >= 0 else "-"
-    return f"{val.real:.3f} {sign} {abs(val.imag):.3f}i"
+def _inject_vectoria_theme() -> None:
+    st.markdown(
+        """
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-
-def _select_2d_matrix(key_prefix: str) -> np.ndarray:
-    preset = st.selectbox(
-        "2D Transformation Preset",
-        [
-            "Custom 2×2",
-            "Rotation",
-            "Scaling",
-            "Shear",
-            "Reflection",
-            "Projection",
-        ],
-        index=1,
-        key=f"{key_prefix}_preset",
+        .stApp {
+            background: #ffffff;
+            color: #0f172a;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        section[data-testid="stSidebar"] {
+            background: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+        }
+        section[data-testid="stSidebar"] .stRadio label {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 6px;
+        }
+        section[data-testid="stSidebar"] .stRadio label:has(input:checked) {
+            background: #162238;
+            border-color: #162238;
+            color: #ffffff;
+        }
+        .v-eyebrow {
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: #162238;
+            margin-bottom: 6px;
+        }
+        .v-hero-title {
+            font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+            font-weight: 800;
+            line-height: 1.06;
+            letter-spacing: -0.03em;
+            color: #0f172a;
+            margin: 0 0 14px 0;
+        }
+        .v-hero-sub {
+            font-size: 1.12rem;
+            color: #64748b;
+            max-width: 680px;
+            line-height: 1.55;
+            margin-bottom: 10px;
+        }
+        .v-script {
+            font-family: 'Caveat', cursive;
+            font-size: 1.65rem;
+            color: #7c5dfa;
+            margin-bottom: 18px;
+        }
+        .v-section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0f172a;
+            border-bottom: 3px solid #7c5dfa;
+            display: inline-block;
+            padding-bottom: 4px;
+            margin: 22px 0 12px 0;
+        }
+        .v-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        .v-chip {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            color: #162238;
+            border-radius: 999px;
+            padding: 8px 16px;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .v-badge {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #162238;
+            background: #eef2ff;
+            border: 1px solid #dbe4ff;
+            border-radius: 999px;
+            padding: 3px 10px;
+            margin-bottom: 8px;
+        }
+        .v-icon-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #eef2ff;
+            color: #162238;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .v-step-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            background: #162238;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-right: 8px;
+        }
+        .v-result-box {
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 14px 18px;
+            margin: 8px 0 14px 0;
+        }
+        .v-note-box {
+            background: #f1f0ff;
+            border: 1px solid #ddd6fe;
+            border-radius: 14px;
+            padding: 18px 20px;
+            color: #1e293b;
+            line-height: 1.6;
+        }
+        .v-param-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+        }
+        .v-param-table th {
+            background: #2563eb;
+            color: #ffffff;
+            text-align: left;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+        }
+        .v-param-table td {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+        }
+        div.stButton > button {
+            background: #162238;
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 0.65rem 1rem;
+            font-weight: 600;
+        }
+        div.stButton > button:hover {
+            background: #243554;
+            color: #ffffff;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
     )
 
-    if preset == "Rotation":
-        angle = st.slider("Rotation Angle (degrees)", -180, 180, 35, key=f"{key_prefix}_rot")
-        return rotation_matrix_2d(angle)
-    if preset == "Scaling":
-        c1, c2 = st.columns(2)
-        sx = c1.slider("Scale X", -2.5, 2.5, 1.5, 0.1, key=f"{key_prefix}_sx")
-        sy = c2.slider("Scale Y", -2.5, 2.5, 0.75, 0.1, key=f"{key_prefix}_sy")
-        return scaling_matrix_2d(sx, sy)
-    if preset == "Shear":
-        c1, c2 = st.columns(2)
-        kx = c1.slider("Horizontal Shear (kx)", -2.0, 2.0, 0.7, 0.1, key=f"{key_prefix}_kx")
-        ky = c2.slider("Vertical Shear (ky)", -2.0, 2.0, 0.0, 0.1, key=f"{key_prefix}_ky")
-        return shear_matrix_2d(kx, ky)
-    if preset == "Reflection":
-        axis = st.radio("Reflection Axis", ["x", "y", "y=x"], horizontal=True, key=f"{key_prefix}_refl")
-        return reflection_matrix_2d(axis)
-    if preset == "Projection":
-        angle = st.slider("Projection Line Angle (degrees)", -90, 90, 30, key=f"{key_prefix}_proj")
-        return projection_matrix_2d(angle)
 
-    c1, c2 = st.columns(2)
-    a11 = c1.number_input("a₁₁", value=1.2, step=0.1, key=f"{key_prefix}_a11")
-    a12 = c2.number_input("a₁₂", value=0.6, step=0.1, key=f"{key_prefix}_a12")
-    a21 = c1.number_input("a₂₁", value=-0.3, step=0.1, key=f"{key_prefix}_a21")
-    a22 = c2.number_input("a₂₂", value=1.1, step=0.1, key=f"{key_prefix}_a22")
-    return np.array([[a11, a12], [a21, a22]], dtype=float)
+def _play_click_sound(enabled: bool) -> None:
+    if not enabled:
+        return
+    st.components.v1.html(
+        """
+        <script>
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 520;
+            gain.gain.value = 0.03;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.05);
+        } catch (e) {}
+        </script>
+        """,
+        height=0,
+    )
 
 
-def _plot_2d_transformation(
-    matrix: np.ndarray,
-    vec: np.ndarray,
-    show_grid: bool,
-    show_eig: bool,
-    extent: float = 4.5,
-) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(6.8, 6.2), dpi=130)
-    fig.patch.set_facecolor("#0f172a")
-    ax.set_facecolor("#0f172a")
+def _avatar_fallback(name: str, batch: str, major: str) -> Image.Image:
+    initials = "".join(part[0] for part in name.split()[:2]).upper() or "N"
+    img = Image.new("RGB", (600, 340), "#162238")
+    draw = ImageDraw.Draw(img)
+    draw.rounded_rectangle([24, 24, 576, 316], radius=24, outline="#3b4d6b", width=3)
+    draw.text((48, 52), f"{TEAM_NAME} · VECTORIA", fill="#93c5fd")
+    draw.text((48, 118), initials, fill="#ffffff")
+    draw.text((48, 215), name[:34], fill="#f8fafc")
+    draw.text((48, 255), f"{batch} · {major}", fill="#cbd5e1")
+    return img
 
-    grid_vals = np.arange(-6, 7, 1)
-    line_samples = np.linspace(-6.5, 6.5, 40)
 
-    # Original faint grid
-    if show_grid:
-        for g in grid_vals:
-            ax.plot(line_samples, np.full_like(line_samples, g), color="#334155", lw=0.6, alpha=0.45)
-            ax.plot(np.full_like(line_samples, g), line_samples, color="#334155", lw=0.6, alpha=0.45)
+def _demo_image() -> Image.Image:
+    img = Image.new("RGB", (520, 360), "#f1f5f9")
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([36, 36, 484, 324], fill="#e2e8f0", outline="#162238", width=4)
+    draw.ellipse([110, 80, 230, 200], fill="#162238")
+    draw.polygon([(290, 280), (370, 95), (450, 280)], fill="#7c5dfa")
+    draw.line([(65, 270), (455, 95)], fill="#ea580c", width=8)
+    return img
 
-        # Transformed grid
-        for g in grid_vals:
-            horiz = np.column_stack([line_samples, np.full_like(line_samples, g)])
-            vert = np.column_stack([np.full_like(line_samples, g), line_samples])
-            th = transform_points(matrix, horiz)
-            tv = transform_points(matrix, vert)
-            ax.plot(th[:, 0], th[:, 1], color="#38bdf8", lw=0.85, alpha=0.55)
-            ax.plot(tv[:, 0], tv[:, 1], color="#38bdf8", lw=0.85, alpha=0.55)
 
-    # Unit square before and after
-    unit_sq = np.array([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], dtype=float)
-    trans_sq = transform_points(matrix, unit_sq)
-    ax.fill(unit_sq[:-1, 0], unit_sq[:-1, 1], color="#94a3b8", alpha=0.15)
-    ax.plot(unit_sq[:, 0], unit_sq[:, 1], color="#94a3b8", ls="--", lw=1.2, label="Original unit square")
-    ax.fill(trans_sq[:-1, 0], trans_sq[:-1, 1], color="#38bdf8", alpha=0.22)
-    ax.plot(trans_sq[:, 0], trans_sq[:, 1], color="#38bdf8", lw=2.0, label="Transformed unit square")
+def _render_chips(items: list[str]) -> None:
+    html = "".join(f'<span class="v-chip">{item}</span>' for item in items)
+    st.markdown(f'<div class="v-chips">{html}</div>', unsafe_allow_html=True)
 
-    # Basis vectors i-hat and j-hat
-    i_hat = matrix @ np.array([1.0, 0.0])
-    j_hat = matrix @ np.array([0.0, 1.0])
-    ax.quiver(0, 0, i_hat[0], i_hat[1], angles="xy", scale_units="xy", scale=1, color="#f97316", width=0.011, label="A·e₁")
-    ax.quiver(0, 0, j_hat[0], j_hat[1], angles="xy", scale_units="xy", scale=1, color="#22c55e", width=0.011, label="A·e₂")
 
-    # Input vector v and transformed A·v
-    av = matrix @ vec
-    ax.quiver(0, 0, vec[0], vec[1], angles="xy", scale_units="xy", scale=1, color="#cbd5e1", width=0.008, alpha=0.85, label="v")
-    ax.quiver(0, 0, av[0], av[1], angles="xy", scale_units="xy", scale=1, color="#facc15", width=0.012, label="A·v")
+def _render_home_page() -> None:
+    st.markdown('<div class="v-eyebrow">VECTORIA</div>', unsafe_allow_html=True)
+    st.markdown('<h1 class="v-hero-title">Linear Algebra, Visualized.</h1>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="v-hero-sub">An interactive laboratory for exploring vector operations and geometric transformations.</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="v-script">Let\'s explore vectors.</div>', unsafe_allow_html=True)
 
-    # Real eigenvectors
-    if show_eig:
-        analysis = analyze_matrix(matrix)
-        for idx, val in enumerate(analysis.eigenvalues):
-            if abs(val.imag) < 1e-7:
-                ev = analysis.eigenvectors[:, idx].real
-                norm = np.linalg.norm(ev)
-                if norm > 1e-9:
-                    unit_ev = ev / norm
-                    span = np.array([-extent, extent])
-                    ax.plot(
-                        span * unit_ev[0],
-                        span * unit_ev[1],
-                        ls=":",
-                        lw=1.4,
-                        color="#e879f9",
-                        alpha=0.85,
-                        label="Real eigenspace" if idx == 0 else None,
+    c1, c2 = st.columns(2, gap="large")
+    with c1:
+        with st.container(border=True):
+            st.markdown('<div class="v-icon-box">↗</div>', unsafe_allow_html=True)
+            st.subheader("Vector Operations and Visualization")
+            st.write(
+                "Enter 2D or 3D vectors and explore eight operations with formulas, step-by-step numbers and an interactive plot."
+            )
+            if st.button("Open vector operations", use_container_width=True, key="btn_vec"):
+                st.session_state["vectoria_nav"] = "Vector Operations and Visualization"
+                _play_click_sound(st.session_state.get("sound_effects", False))
+                st.rerun()
+
+    with c2:
+        with st.container(border=True):
+            st.markdown('<div class="v-icon-box">⊞</div>', unsafe_allow_html=True)
+            st.subheader("Geometric Transformations")
+            st.write(
+                "Upload an image and apply rotation, scaling, reflection, shearing or translation, with the exact matrix shown beside the result."
+            )
+            if st.button("Open transformations", use_container_width=True, key="btn_geo"):
+                st.session_state["vectoria_nav"] = "Geometric Transformations"
+                _play_click_sound(st.session_state.get("sound_effects", False))
+                st.rerun()
+
+    st.markdown('<div class="v-section-title">Eight vector operations</div>', unsafe_allow_html=True)
+    _render_chips(EIGHT_OPS)
+
+    st.markdown('<div class="v-section-title">Five geometric transformations</div>', unsafe_allow_html=True)
+    _render_chips(FIVE_TRANSFORMS)
+
+    st.markdown(f'<div class="v-section-title">Team {TEAM_NAME}</div>', unsafe_allow_html=True)
+    cols = st.columns(len(TEAM_MEMBERS), gap="medium")
+    for col, member in zip(cols, TEAM_MEMBERS):
+        with col:
+            with st.container(border=True):
+                photo_path = Path(member["photo"])
+                if photo_path.exists():
+                    st.image(str(photo_path), use_container_width=True)
+                else:
+                    st.image(
+                        _avatar_fallback(member["name"], member["batch"], member["major"]),
+                        use_container_width=True,
                     )
-
-    ax.axhline(0, color="#64748b", lw=1.0)
-    ax.axvline(0, color="#64748b", lw=1.0)
-    ax.set_xlim(-extent, extent)
-    ax.set_ylim(-extent, extent)
-    ax.set_aspect("equal", adjustable="box")
-    ax.tick_params(colors="#cbd5e1")
-    for spine in ax.spines.values():
-        spine.set_color("#334155")
-    ax.legend(loc="upper right", facecolor="#1e293b", edgecolor="#334155", labelcolor="#f8fafc", fontsize=8.5)
-    ax.set_title("2D Linear Transformation of Space", color="#f8fafc", fontsize=12, pad=10)
-    fig.tight_layout()
-    return fig
+                st.markdown(f'<span class="v-badge">{member["batch"]}</span>', unsafe_allow_html=True)
+                st.markdown(f"**{member['name']}**")
+                st.caption(member["major"])
+                st.caption(member["role"])
 
 
-def _render_2d_tab() -> None:
-    left, right = st.columns([1.05, 1.55], gap="large")
+def _col_vec_latex(vec: np.ndarray) -> str:
+    rows = " \\\\ ".join(f"{v:g}" for v in vec)
+    return f"\\begin{{pmatrix}} {rows} \\end{{pmatrix}}"
 
+
+def _step_header(num: int, title: str) -> None:
+    st.markdown(f'<span class="v-step-num">{num}</span> ** {title}**'.replace("** ", "**"), unsafe_allow_html=True)
+
+
+def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: float) -> None:
+    with st.container(border=True):
+        st.subheader(f"{op}: calculation")
+        norm_a = float(np.linalg.norm(a))
+        norm_b = float(np.linalg.norm(b))
+        dot_ab = float(np.dot(a, b))
+
+        if op == "Vector Addition":
+            res = a + b
+            _step_header(1, "Formula")
+            st.latex(r"\mathbf{A} + \mathbf{B} = \begin{pmatrix} a_1 + b_1 \\ a_2 + b_2 \end{pmatrix}" if len(a) == 2 else r"\mathbf{A} + \mathbf{B} = \mathbf{a} + \mathbf{b}")
+            _step_header(2, "Numerical calculation")
+            st.latex(f"\\mathbf{{A}} + \\mathbf{{B}} = {_col_vec_latex(a)} + {_col_vec_latex(b)} = {_col_vec_latex(res)}")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(f"\\mathbf{{A}} + \\mathbf{{B}} = {_col_vec_latex(res)}")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write(
+                f"Vector addition combines two displacements. Its norm is |A + B| = {np.linalg.norm(res):.4f}, "
+                f"which satisfies the triangle inequality against |A| + |B| = {norm_a + norm_b:.4f}."
+            )
+        elif op == "Vector Subtraction":
+            res = a - b
+            _step_header(1, "Formula")
+            st.latex(r"\mathbf{A} - \mathbf{B}")
+            _step_header(2, "Numerical calculation")
+            st.latex(f"\\mathbf{{A}} - \\mathbf{{B}} = {_col_vec_latex(a)} - {_col_vec_latex(b)} = {_col_vec_latex(res)}")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(f"\\mathbf{{A}} - \\mathbf{{B}} = {_col_vec_latex(res)}")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write(f"Represents the displacement from B to A, with magnitude {np.linalg.norm(res):.4f}.")
+        elif op == "Scalar Multiplication":
+            res = k * a
+            _step_header(1, "Formula")
+            st.latex(r"k\mathbf{A}")
+            _step_header(2, "Numerical calculation")
+            st.latex(f"{k:g} \\cdot {_col_vec_latex(a)} = {_col_vec_latex(res)}")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(f"k\\mathbf{{A}} = {_col_vec_latex(res)}")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write(f"Scales the length of A by |k| = {abs(k):g} and reverses direction if k < 0.")
+        elif op == "Dot Product":
+            _step_header(1, "Formula")
+            st.latex(r"\mathbf{A}\cdot\mathbf{B} = \sum a_i b_i")
+            _step_header(2, "Numerical calculation")
+            terms = " + ".join(f"({a[i]:g})({b[i]:g})" for i in range(len(a)))
+            st.latex(f"\\mathbf{{A}}\\cdot\\mathbf{{B}} = {terms} = {dot_ab:.4f}")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(f"\\mathbf{{A}}\\cdot\\mathbf{{B}} = {dot_ab:.4f}")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write("Measures alignment between A and B: positive means acute, zero means orthogonal, negative means obtuse.")
+        elif op == "Cross Product":
+            _step_header(1, "Formula")
+            st.latex(r"\mathbf{A}\times\mathbf{B}")
+            if len(a) == 3:
+                res = np.cross(a, b)
+                _step_header(2, "Numerical calculation")
+                st.latex(f"{_col_vec_latex(a)} \\times {_col_vec_latex(b)} = {_col_vec_latex(res)}")
+                _step_header(3, "Result")
+                st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+                st.latex(f"\\mathbf{{A}}\\times\\mathbf{{B}} = {_col_vec_latex(res)}")
+                st.markdown("</div>", unsafe_allow_html=True)
+                _step_header(4, "Interpretation")
+                st.write(f"Produces a vector perpendicular to both A and B with magnitude {np.linalg.norm(res):.4f}.")
+            else:
+                st.info("Switch Dimension to 3D to compute the 3D cross product.")
+        elif op == "Vector Magnitude":
+            _step_header(1, "Formula")
+            st.latex(r"\|\mathbf{A}\| = \sqrt{\sum a_i^2}")
+            _step_header(2, "Numerical calculation")
+            st.latex(rf"\|\mathbf{{A}}\| = {norm_a:.4f}, \quad \|\mathbf{{B}}\| = {norm_b:.4f}")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(rf"\|\mathbf{{A}}\| = {norm_a:.4f}")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write("Euclidean length of the vector from the origin.")
+        elif op == "Angle Between Two Vectors":
+            denom = norm_a * norm_b
+            cos_val = max(-1.0, min(1.0, dot_ab / denom)) if denom > 0 else 0.0
+            deg = math.degrees(math.acos(cos_val)) if denom > 0 else 0.0
+            _step_header(1, "Formula")
+            st.latex(r"\theta = \arccos\!\left(\frac{\mathbf{A}\cdot\mathbf{B}}{\|\mathbf{A}\|\|\mathbf{B}\|}\right)")
+            _step_header(2, "Numerical calculation")
+            st.latex(f"\\cos\\theta = \\frac{{{dot_ab:.4f}}}{{{denom:.4f}}} = {cos_val:.4f} \\Rightarrow \\theta = {deg:.2f}^\\circ")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(f"\\theta = {deg:.2f}^\\circ")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write("Angle separating the two directed segments in space.")
+        else:
+            denom = float(np.dot(b, b))
+            proj = (dot_ab / denom) * b if denom > 0 else a * 0
+            _step_header(1, "Formula")
+            st.latex(r"\operatorname{proj}_{\mathbf{B}}(\mathbf{A}) = \frac{\mathbf{A}\cdot\mathbf{B}}{\mathbf{B}\cdot\mathbf{B}}\mathbf{B}")
+            _step_header(2, "Numerical calculation")
+            st.latex(f"\\operatorname{{proj}}_{{\\mathbf{{B}}}}(\\mathbf{{A}}) = {_col_vec_latex(proj)}")
+            _step_header(3, "Result")
+            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+            st.latex(f"\\operatorname{{proj}}_{{\\mathbf{{B}}}}(\\mathbf{{A}}) = {_col_vec_latex(proj)}")
+            st.markdown("</div>", unsafe_allow_html=True)
+            _step_header(4, "Interpretation")
+            st.write("Component of A lying along the direction of B.")
+
+
+def _render_vector_page() -> None:
+    st.markdown('<div class="v-script">See the mathematics come alive.</div>', unsafe_allow_html=True)
+    st.title("Vector Operations and Visualization")
+    st.caption(
+        "Choose an operation, enter the components, and the formula, the numerical steps and the plot all update together."
+    )
+
+    left, right = st.columns([1, 1.35], gap="large")
     with left:
-        st.subheader("Transformation & Vector Controls")
-        matrix = _select_2d_matrix("tab2d")
-        t = st.slider("Interpolation t (I → A)", 0.0, 1.0, 1.0, 0.05, key="tab2d_interp")
-        active_matrix = interpolate_matrix(matrix, t)
+        with st.container(border=True):
+            st.subheader("Inputs")
+            op = st.selectbox("Choose operation", EIGHT_OPS, key="vec_op")
+            dim = st.radio("Dimension", ["2D", "3D"], horizontal=True, key="vec_dim")
 
-        st.markdown("**Test Vector $\\vec{v}$**")
-        vc1, vc2 = st.columns(2)
-        vx = vc1.number_input("vₓ", value=1.5, step=0.25, key="tab2d_vx")
-        vy = vc2.number_input("vᵧ", value=1.0, step=0.25, key="tab2d_vy")
-        vec = np.array([vx, vy], dtype=float)
+            st.markdown("**Vector A**")
+            a_cols = st.columns(3 if dim == "3D" else 2)
+            ax = a_cols[0].number_input("x", value=3.0, step=0.5, key="ax")
+            ay = a_cols[1].number_input("y", value=2.0, step=0.5, key="ay")
+            az = a_cols[2].number_input("z", value=1.0, step=0.5, key="az") if dim == "3D" else 0.0
 
-        opt1, opt2 = st.columns(2)
-        show_grid = opt1.checkbox("Show warped grid", value=True)
-        show_eig = opt2.checkbox("Show real eigenspaces", value=True)
-        extent = st.slider("Plot range", 2.5, 8.0, 4.5, 0.5)
+            st.markdown("**Vector B**")
+            b_cols = st.columns(3 if dim == "3D" else 2)
+            bx = b_cols[0].number_input("x ", value=1.0, step=0.5, key="bx")
+            by = b_cols[1].number_input("y ", value=3.0, step=0.5, key="by")
+            bz = b_cols[2].number_input("z ", value=2.0, step=0.5, key="bz") if dim == "3D" else 0.0
 
-        st.latex(rf"A_{{\text{{active}}}} = {_format_matrix_latex(active_matrix)}")
+            scalar = st.number_input("Scalar k", value=2.0, step=0.5, key="scalar_k")
 
-        analysis = analyze_matrix(active_matrix)
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Determinant", f"{analysis.determinant:.3f}")
-        m2.metric("Rank", f"{analysis.rank} / 2")
-        m3.metric("Trace", f"{analysis.trace:.3f}")
-
-        av = active_matrix @ vec
-        st.caption(
-            f"A·v = ({av[0]:.3f}, {av[1]:.3f}) | "
-            f"Eigenvalues: {', '.join(_format_eigenvalue(ev) for ev in analysis.eigenvalues)}"
-        )
-        if not analysis.is_invertible:
-            st.warning("Matrix is singular (det ≈ 0): area collapses to 0 and A is not invertible.")
+    a = np.array([ax, ay, az] if dim == "3D" else [ax, ay], dtype=float)
+    b = np.array([bx, by, bz] if dim == "3D" else [bx, by], dtype=float)
 
     with right:
-        fig = _plot_2d_transformation(active_matrix, vec, show_grid=show_grid, show_eig=show_eig, extent=extent)
-        st.pyplot(fig, width="stretch")
+        with st.container(border=True):
+            st.subheader(f"{op} ({dim})")
+            if dim == "2D":
+                fig, ax_plot = plt.subplots(figsize=(6.4, 5.0))
+                ax_plot.axhline(0, color="#94a3b8", linewidth=1)
+                ax_plot.axvline(0, color="#94a3b8", linewidth=1)
+                ax_plot.grid(True, linestyle="--", alpha=0.35)
+
+                ax_plot.quiver(0, 0, a[0], a[1], angles="xy", scale_units="xy", scale=1, color="#162238", width=0.012)
+                ax_plot.text(a[0], a[1], f" A({a[0]:g}, {a[1]:g})", color="#162238", fontweight="bold")
+
+                ax_plot.quiver(0, 0, b[0], b[1], angles="xy", scale_units="xy", scale=1, color="#7c5dfa", width=0.012)
+                ax_plot.text(b[0], b[1], f" B({b[0]:g}, {b[1]:g})", color="#7c5dfa", fontweight="bold")
+
+                result_vec = None
+                if op == "Vector Addition":
+                    result_vec = a + b
+                    ax_plot.plot([a[0], result_vec[0]], [a[1], result_vec[1]], linestyle="--", color="#7c5dfa", alpha=0.7)
+                    ax_plot.plot([b[0], result_vec[0]], [b[1], result_vec[1]], linestyle="--", color="#162238", alpha=0.7)
+                elif op == "Vector Subtraction":
+                    result_vec = a - b
+                elif op == "Scalar Multiplication":
+                    result_vec = scalar * a
+                elif op == "Vector Projection":
+                    denom = float(np.dot(b, b))
+                    result_vec = (float(np.dot(a, b)) / denom) * b if denom > 0 else a * 0
+
+                if result_vec is not None:
+                    ax_plot.quiver(0, 0, result_vec[0], result_vec[1], angles="xy", scale_units="xy", scale=1, color="#ea580c", width=0.014)
+                    ax_plot.text(result_vec[0], result_vec[1], f" Result({result_vec[0]:.1f}, {result_vec[1]:.1f})", color="#ea580c", fontweight="bold")
+
+                pts = [a, b] + ([result_vec] if result_vec is not None else [])
+                lim = max(5.0, float(np.max(np.abs(np.vstack(pts)))) + 1.5)
+                ax_plot.set_xlim(-lim, lim)
+                ax_plot.set_ylim(-lim, lim)
+                ax_plot.set_aspect("equal")
+                ax_plot.set_xlabel("x-axis")
+                ax_plot.set_ylabel("y-axis")
+                st.pyplot(fig, use_container_width=True)
+                plt.close(fig)
+            else:
+                st.dataframe(
+                    {"Component": ["x", "y", "z"], "Vector A": a, "Vector B": b},
+                    use_container_width=True,
+                )
+
+    _render_calculation_breakdown(op, a, b, scalar)
+
+
+def _apply_transform(img: Image.Image, kind: str, angle_deg: float, scale: float, shear_x: float, tx: int, ty: int) -> tuple[Image.Image, np.ndarray]:
+    w, h = img.size
+    theta = math.radians(angle_deg)
+    c, s = math.cos(theta), math.sin(theta)
+
+    if kind == "Rotation":
+        matrix = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+        out = img.rotate(-angle_deg, resample=Image.Resampling.BILINEAR, expand=False, fillcolor=(248, 250, 252))
+    elif kind == "Scaling":
+        matrix = np.array([[scale, 0.0, 0.0], [0.0, scale, 0.0], [0.0, 0.0, 1.0]])
+        resized = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.BILINEAR)
+        out = Image.new("RGB", (w, h), (248, 250, 252))
+        out.paste(resized, (0, 0))
+    elif kind == "Reflection":
+        matrix = np.array([[-1.0, 0.0, float(w)], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+        out = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    elif kind == "Shearing":
+        matrix = np.array([[1.0, shear_x, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+        out = img.transform((w, h), Image.Transform.AFFINE, (1.0, shear_x, 0.0, 0.0, 1.0, 0.0), fillcolor=(248, 250, 252))
+    else:
+        matrix = np.array([[1.0, 0.0, float(tx)], [0.0, 1.0, float(ty)], [0.0, 0.0, 1.0]])
+        out = img.transform((w, h), Image.Transform.AFFINE, (1.0, 0.0, -tx, 0.0, 1.0, -ty), fillcolor=(248, 250, 252))
+
+    return out, matrix
+
+
+def _render_transform_page() -> None:
+    st.markdown('<div class="v-script">Transform the plane.</div>', unsafe_allow_html=True)
+    st.title("Geometric Transformations")
+    st.caption(
+        "Upload an image, pick a transformation and tune its parameters. Each pixel is moved by a matrix, and the matrix is shown next to the result."
+    )
+
+    with st.container(border=True):
+        c1, c2, c3 = st.columns(3, gap="medium")
+        with c1:
+            st.markdown("**1. Image**")
+            uploaded = st.file_uploader("Upload a PNG, JPG or JPEG image", type=["png", "jpg", "jpeg"])
+            st.caption("No file uploaded yet, so the demonstration image is used.")
+        with c2:
+            st.markdown("**2. Transformation**")
+            kind = st.selectbox("Choose transformation", FIVE_TRANSFORMS, key="geo_kind")
+            if st.button("Reset all", key="btn_reset_geo"):
+                st.session_state["geo_angle"] = 30.0
+                st.session_state["geo_scale"] = 1.0
+                st.session_state["geo_shear"] = 0.2
+                st.session_state["geo_tx"] = 25
+                st.session_state["geo_ty"] = 15
+                st.rerun()
+        with c3:
+            st.markdown("**3. Parameters**")
+            angle = st.slider("Rotation angle (degrees)", -180.0, 180.0, value=30.0, key="geo_angle")
+            scale = st.slider("Scale factor", 0.3, 2.0, value=1.0, step=0.1, key="geo_scale")
+            shear = st.slider("Shear X", -1.0, 1.0, value=0.2, step=0.05, key="geo_shear")
+            tx = st.slider("Translate X", -120, 120, value=25, key="geo_tx")
+            ty = st.slider("Translate Y", -120, 120, value=15, key="geo_ty")
+
+    src = Image.open(io.BytesIO(uploaded.getvalue())).convert("RGB") if uploaded else _demo_image()
+    transformed, mat = _apply_transform(src, kind, angle, scale, shear, tx, ty)
+
+    with st.container(border=True):
+        st.subheader("Coordinate-plane view")
+        w, h = src.size
+        hw, hh = w / 2.0, h / 2.0
+        corners = np.array([[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]])
+        theta = math.radians(angle)
+        c, s = math.cos(theta), math.sin(theta)
+        if kind == "Rotation":
+            rot2 = np.array([[c, -s], [s, c]])
+            t_corners = corners @ rot2.T
+        elif kind == "Scaling":
+            t_corners = corners * scale
+        elif kind == "Reflection":
+            t_corners = np.column_stack([-corners[:, 0], corners[:, 1]])
+        elif kind == "Shearing":
+            t_corners = np.column_stack([corners[:, 0] + shear * corners[:, 1], corners[:, 1]])
+        else:
+            t_corners = corners + np.array([tx, ty])
+
+        fig, ax = plt.subplots(figsize=(9.5, 4.2))
+        poly_orig = np.vstack([corners, corners[0]])
+        poly_new = np.vstack([t_corners, t_corners[0]])
+        ax.plot(poly_orig[:, 0], poly_orig[:, 1], "--o", color="#162238", label="Original frame")
+        ax.fill(poly_new[:, 0], poly_new[:, 1], alpha=0.2, color="#7c5dfa")
+        ax.plot(poly_new[:, 0], poly_new[:, 1], "-o", color="#7c5dfa", label="Transformed frame")
+        ax.axhline(0, color="#94a3b8", linewidth=1)
+        ax.axvline(0, color="#94a3b8", linewidth=1)
+        ax.grid(True, linestyle="--", alpha=0.35)
+        ax.set_xlabel("x (px, origin at image centre)")
+        ax.set_ylabel("y (px, up)")
+        ax.legend(loc="best")
+        st.pyplot(fig, use_container_width=True)
         plt.close(fig)
 
-
-def _add_3d_vector_trace(fig: go.Figure, origin: np.ndarray, vec: np.ndarray, name: str, color: str, dash: str = "solid") -> None:
-    end = origin + vec
-    fig.add_trace(
-        go.Scatter3d(
-            x=[origin[0], end[0]],
-            y=[origin[1], end[1]],
-            z=[origin[2], end[2]],
-            mode="lines+markers",
-            name=name,
-            line=dict(color=color, width=6, dash=dash),
-            marker=dict(size=[2, 5], color=color),
-        )
-    )
-
-
-def _render_3d_tab() -> None:
-    left, right = st.columns([1.05, 1.55], gap="large")
-
-    with left:
-        st.subheader("3D Matrix & Vector Controls")
-        preset = st.selectbox(
-            "3D Transformation Preset",
-            [
-                "Euler Rotation",
-                "Scaling",
-                "Shear (X by Y/Z)",
-                "Projection onto XY Plane",
-                "Custom 3×3",
-            ],
-        )
-
-        if preset == "Euler Rotation":
-            c1, c2, c3 = st.columns(3)
-            rx = c1.slider("Rx (°)", -180, 180, 20)
-            ry = c2.slider("Ry (°)", -180, 180, 30)
-            rz = c3.slider("Rz (°)", -180, 180, 25)
-            matrix = rotation_matrix_3d(rx, ry, rz)
-        elif preset == "Scaling":
-            c1, c2, c3 = st.columns(3)
-            sx = c1.slider("Sx", -2.5, 2.5, 1.4, 0.1)
-            sy = c2.slider("Sy", -2.5, 2.5, 0.8, 0.1)
-            sz = c3.slider("Sz", -2.5, 2.5, 1.2, 0.1)
-            matrix = np.diag([sx, sy, sz])
-        elif preset == "Shear (X by Y/Z)":
-            c1, c2 = st.columns(2)
-            sxy = c1.slider("X by Y", -1.5, 1.5, 0.6, 0.1)
-            sxz = c2.slider("X by Z", -1.5, 1.5, 0.4, 0.1)
-            matrix = np.array([[1.0, sxy, sxz], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], dtype=float)
-        elif preset == "Projection onto XY Plane":
-            matrix = np.diag([1.0, 1.0, 0.0])
-        else:
-            matrix = np.eye(3, dtype=float)
-            for r in range(3):
-                cols = st.columns(3)
-                for c in range(3):
-                    default = 1.0 if r == c else 0.0
-                    matrix[r, c] = cols[c].number_input(
-                        f"a{r + 1}{c + 1}",
-                        value=default,
-                        step=0.1,
-                        key=f"m3d_{r}_{c}",
-                    )
-
-        st.markdown("**Vectors $\\vec{u}$ and $\\vec{v}$**")
-        uc = st.columns(3)
-        u = np.array(
-            [
-                uc[0].number_input("uₓ", value=1.2, step=0.2),
-                uc[1].number_input("uᵧ", value=0.4, step=0.2),
-                uc[2].number_input("u_z", value=0.8, step=0.2),
-            ],
-            dtype=float,
-        )
-        vc = st.columns(3)
-        v = np.array(
-            [
-                vc[0].number_input("vₓ", value=-0.5, step=0.2),
-                vc[1].number_input("vᵧ", value=1.3, step=0.2),
-                vc[2].number_input("v_z", value=0.6, step=0.2),
-            ],
-            dtype=float,
-        )
-
-        show_cube = st.checkbox("Show original & transformed unit cube", value=True)
-        show_cross = st.checkbox("Show cross product u × v", value=True)
-
-        st.latex(rf"A = {_format_matrix_latex(matrix)}")
-        analysis = analyze_matrix(matrix)
-        metrics = vector_pair_metrics(u, v)
-
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Det (Volume Scale)", f"{analysis.determinant:.3f}")
-        m2.metric("Matrix Rank", f"{analysis.rank} / 3")
-        angle_str = f"{metrics['angle_deg']:.1f}°" if metrics["angle_deg"] is not None else "N/A"
-        m3.metric("Angle(u, v)", angle_str)
-
-        cross = metrics["cross"]
-        st.caption(
-            f"u·v = {metrics['dot']:.3f} | "
-            f"|u| = {metrics['norm_u']:.3f}, |v| = {metrics['norm_v']:.3f} | "
-            f"u×v = ({cross[0]:.2f}, {cross[1]:.2f}, {cross[2]:.2f})"
-        )
-
-    with right:
-        fig = go.Figure()
-        origin = np.zeros(3)
-
-        if show_cube:
-            verts, edges = unit_cube_edges()
-            t_verts = transform_points(matrix, verts)
-            for idx, (a, b) in enumerate(edges):
-                fig.add_trace(
-                    go.Scatter3d(
-                        x=[verts[a, 0], verts[b, 0]],
-                        y=[verts[a, 1], verts[b, 1]],
-                        z=[verts[a, 2], verts[b, 2]],
-                        mode="lines",
-                        line=dict(color="rgba(148,163,184,0.45)", width=2, dash="dash"),
-                        name="Original unit cube",
-                        showlegend=(idx == 0),
-                    )
-                )
-                fig.add_trace(
-                    go.Scatter3d(
-                        x=[t_verts[a, 0], t_verts[b, 0]],
-                        y=[t_verts[a, 1], t_verts[b, 1]],
-                        z=[t_verts[a, 2], t_verts[b, 2]],
-                        mode="lines",
-                        line=dict(color="#38bdf8", width=3),
-                        name="Transformed unit cube",
-                        showlegend=(idx == 0),
-                    )
-                )
-
-        # Transformed basis vectors
-        _add_3d_vector_trace(fig, origin, matrix[:, 0], "A·e₁", "#f97316")
-        _add_3d_vector_trace(fig, origin, matrix[:, 1], "A·e₂", "#22c55e")
-        _add_3d_vector_trace(fig, origin, matrix[:, 2], "A·e₃", "#a855f7")
-
-        # User vectors u, v and transformed A·u, A·v
-        _add_3d_vector_trace(fig, origin, u, "u", "#cbd5e1", dash="dot")
-        _add_3d_vector_trace(fig, origin, v, "v", "#94a3b8", dash="dot")
-        _add_3d_vector_trace(fig, origin, matrix @ u, "A·u", "#facc15")
-        _add_3d_vector_trace(fig, origin, matrix @ v, "A·v", "#fb7185")
-
-        if show_cross and cross is not None:
-            _add_3d_vector_trace(fig, origin, cross, "u × v", "#2dd4bf", dash="dash")
-
-        fig.update_layout(
-            title="Interactive 3D Linear Transformation & Vectors",
-            height=640,
-            margin=dict(l=0, r=0, t=42, b=0),
-            scene=dict(
-                xaxis_title="X",
-                yaxis_title="Y",
-                zaxis_title="Z",
-                aspectmode="data",
-            ),
-            legend=dict(orientation="h", yanchor="bottom", y=0.01, x=0.01),
-        )
-        st.plotly_chart(fig, width="stretch")
-
-
-@st.cache_data(show_spinner=False)
-def _cached_sample_image() -> bytes:
-    buf = io.BytesIO()
-    create_sample_image().save(buf, format="PNG")
-    return buf.getvalue()
-
-
-def _load_lab_image(uploaded_file) -> Image.Image:
-    if uploaded_file is not None:
-        return Image.open(uploaded_file)
-    return Image.open(io.BytesIO(_cached_sample_image()))
-
-
-def _render_image_lab_tab() -> None:
-    top_l, top_r = st.columns([1.2, 1.0], gap="large")
-    with top_l:
-        uploaded = st.file_uploader(
-            "Upload an image (PNG, JPG, WEBP) or use the built-in geometric sample",
-            type=["png", "jpg", "jpeg", "webp"],
-        )
-    with top_r:
-        mode = st.radio(
-            "Image Linear Algebra Mode",
-            ["2×2 Matrix Image Transform", "SVD Image Compression"],
-            horizontal=True,
-        )
-
-    source_img = _load_lab_image(uploaded)
-
-    if mode == "2×2 Matrix Image Transform":
-        ctrl, view = st.columns([1.0, 1.6], gap="large")
-        with ctrl:
-            st.subheader("Centered Affine Matrix")
-            matrix = _select_2d_matrix("img2d")
-            st.latex(rf"M = {_format_matrix_latex(matrix)}")
-            analysis = analyze_matrix(matrix)
-            st.metric("Determinant (Area Factor)", f"{analysis.determinant:.3f}")
-
-        with view:
-            c_orig, c_trans = st.columns(2)
-            c_orig.image(source_img, caption="Original Image", width="stretch")
-            try:
-                transformed = apply_centered_affine_image(source_img, matrix)
-                c_trans.image(transformed, caption="Transformed Image (Pillow Affine)", width="stretch")
-            except ValueError as exc:
-                c_trans.error(str(exc))
-        return
-
-    # SVD Image Compression mode
-    ctrl, view = st.columns([1.0, 1.6], gap="large")
-    with ctrl:
-        st.subheader("SVD Compression Controls")
-        grayscale = st.checkbox("Convert to Grayscale (single matrix)", value=False)
-        svd_data = compute_image_svd(source_img, grayscale=grayscale, max_dim=480)
-        default_k = min(25, svd_data.max_rank)
-        rank_k = st.slider(
-            f"Rank k (top k singular values out of {svd_data.max_rank})",
-            min_value=1,
-            max_value=svd_data.max_rank,
-            value=default_k,
-        )
-        recon_img, stats = reconstruct_svd_image(svd_data, rank_k)
-
-        m1, m2 = st.columns(2)
-        m1.metric("Explained Energy", f"{stats['energy_pct']:.2f}%")
-        m2.metric("Relative Error", f"{stats['relative_error_pct']:.2f}%")
-        m3, m4 = st.columns(2)
-        psnr_str = "∞ dB" if math.isinf(stats["psnr_db"]) else f"{stats['psnr_db']:.2f} dB"
-        m3.metric("PSNR", psnr_str)
-        m4.metric("Storage vs Raw", f"{stats['storage_pct']:.1f}%")
-
-        st.caption(
-            f"Working dimensions: {svd_data.width}×{svd_data.height} "
-            f"({'Grayscale' if grayscale else 'RGB'})."
-        )
-
-    with view:
-        c_orig, c_recon = st.columns(2)
-        c_orig.image(
-            Image.fromarray(svd_data.original_array.astype(np.uint8)),
-            caption="Original (resized if > 480px)",
-            width="stretch",
-        )
-        c_recon.image(recon_img, caption=f"Rank-{int(stats['rank_k'])} SVD Approximation", width="stretch")
-
-        # Plot singular values & cumulative energy with Plotly
-        s_avg = np.mean(np.stack(svd_data.s_list, axis=0), axis=0)
-        cum_energy = np.cumsum(s_avg ** 2) / np.sum(s_avg ** 2) * 100.0
-        ranks = np.arange(1, len(s_avg) + 1)
-
-        spectrum_fig = go.Figure()
-        spectrum_fig.add_trace(
-            go.Scatter(
-                x=ranks,
-                y=s_avg,
-                name="Singular values σᵢ",
-                line=dict(color="#38bdf8", width=2),
+    with st.container(border=True):
+        p_col, m_col = st.columns([1, 1.8], gap="large")
+        with p_col:
+            st.markdown('<div class="v-section-title">Parameters</div>', unsafe_allow_html=True)
+            param_label = "Rotation angle θ" if kind == "Rotation" else kind
+            param_val = f"{angle:g}°" if kind == "Rotation" else f"{scale:g}×"
+            st.markdown(
+                f'<table class="v-param-table"><tr><th>Parameter</th><th>Value</th></tr>'
+                f'<tr><td>{param_label}</td><td>{param_val}</td></tr></table>',
+                unsafe_allow_html=True,
             )
-        )
-        spectrum_fig.add_trace(
-            go.Scatter(
-                x=ranks,
-                y=cum_energy,
-                name="Cumulative Energy (%)",
-                yaxis="y2",
-                line=dict(color="#facc15", width=2),
+        with m_col:
+            st.markdown('<div class="v-section-title">Transformation matrix</div>', unsafe_allow_html=True)
+            st.latex(
+                f"M_{{\\text{{homog.}}}} = \\begin{{pmatrix}} "
+                f"{mat[0,0]:.3f} & {mat[0,1]:.3f} & {mat[0,2]:.1f} \\\\ "
+                f"{mat[1,0]:.3f} & {mat[1,1]:.3f} & {mat[1,2]:.1f} \\\\ "
+                f"0 & 0 & 1 \\end{{pmatrix}}"
             )
+            st.latex(r"\begin{pmatrix} x' \\ y' \\ 1 \end{pmatrix} = M_{\text{homog.}} \begin{pmatrix} x \\ y \\ 1 \end{pmatrix}")
+
+    bot_l, bot_r = st.columns([1.15, 1], gap="large")
+    with bot_l:
+        with st.container(border=True):
+            st.markdown('<div class="v-section-title">Corner coordinates</div>', unsafe_allow_html=True)
+            labels = ["Bottom-left", "Bottom-right", "Top-right", "Top-left"]
+            rows = [
+                {
+                    "Corner": labels[i],
+                    "Original (x, y)": f"({corners[i,0]:.0f}, {corners[i,1]:.0f})",
+                    "Transformed (x', y')": f"({t_corners[i,0]:.2f}, {t_corners[i,1]:.2f})",
+                }
+                for i in range(4)
+            ]
+            st.dataframe(rows, use_container_width=True, hide_index=True)
+    with bot_r:
+        st.markdown(
+            '<div class="v-note-box"><strong>Why homogeneous coordinates?</strong><br><br>'
+            "Rotation, scaling, reflection and shearing are <em>linear</em>: a 2×2 matrix maps (x, y) to (x', y') "
+            "and always keeps the origin fixed. Translation moves the origin, so no 2×2 matrix can represent it. "
+            "Writing each point as (x, y, 1) lets a 3×3 matrix do it, with Tx and Ty in the last column. "
+            "VECTORIA uses 3×3 matrices for every transformation, so they all apply (and combine) the same way.</div>",
+            unsafe_allow_html=True,
         )
-        spectrum_fig.add_vline(x=rank_k, line_dash="dash", line_color="#fb7185")
-        spectrum_fig.update_layout(
-            title="Singular Value Spectrum & Cumulative Energy",
-            height=330,
-            margin=dict(l=10, r=10, t=40, b=10),
-            xaxis_title="Rank Index k",
-            yaxis=dict(title="σᵢ (log scale)", type="log"),
-            yaxis2=dict(title="Energy (%)", overlaying="y", side="right", range=[0, 105]),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0.0),
-        )
-        st.plotly_chart(spectrum_fig, width="stretch")
+
+    p1, p2 = st.columns(2, gap="large")
+    with p1:
+        with st.container(border=True):
+            st.markdown("**Original**")
+            st.image(src, use_container_width=True)
+    with p2:
+        with st.container(border=True):
+            st.markdown("**Transformed**")
+            st.image(transformed, use_container_width=True)
 
 
 def main() -> None:
-    st.title("📐 Linear Algebra Studio")
-    st.caption(
-        "Interactive explorer for 2D/3D linear transformations, vector geometry, "
-        "Pillow affine image warping, and SVD matrix compression."
-    )
+    _inject_vectoria_theme()
 
-    tab_2d, tab_3d, tab_img = st.tabs(
-        [
-            "2D Matrix Transformations",
-            "3D Vectors & Transformations",
-            "Image Matrix & SVD Lab",
-        ]
-    )
+    if "vectoria_nav" not in st.session_state:
+        st.session_state["vectoria_nav"] = PAGES[0]
 
-    with tab_2d:
-        _render_2d_tab()
-    with tab_3d:
-        _render_3d_tab()
-    with tab_img:
-        _render_image_lab_tab()
+    with st.sidebar:
+        st.markdown("## VECTORIA")
+        st.caption("An Interactive Linear Algebra Laboratory")
+        page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
+        st.toggle("Sound effects", value=False, key="sound_effects")
+        st.divider()
+        st.caption("Explore vectors. Understand transformations. Visualize mathematics.")
+        st.caption(f"Team: {TEAM_NAME}")
+
+    if page == "Home":
+        _render_home_page()
+    elif page == "Vector Operations and Visualization":
+        _render_vector_page()
+    else:
+        _render_transform_page()
 
 
 if __name__ == "__main__":
