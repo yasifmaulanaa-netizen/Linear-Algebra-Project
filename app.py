@@ -288,6 +288,11 @@ def _render_chips(items: list[str]) -> None:
     st.markdown(f'<div class="v-chips">{html}</div>', unsafe_allow_html=True)
 
 
+def _go_to_page(target_page: str) -> None:
+    st.session_state["vectoria_target_page"] = target_page
+    _play_click_sound(st.session_state.get("sound_effects", False))
+
+
 def _render_home_page() -> None:
     st.markdown('<div class="v-eyebrow">VECTORIA</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="v-hero-title">Linear Algebra, Visualized.</h1>', unsafe_allow_html=True)
@@ -305,10 +310,13 @@ def _render_home_page() -> None:
             st.write(
                 "Enter 2D or 3D vectors and explore eight operations with formulas, step-by-step numbers and an interactive plot."
             )
-            if st.button("Open vector operations", use_container_width=True, key="btn_vec"):
-                st.session_state["vectoria_nav"] = "Vector Operations and Visualization"
-                _play_click_sound(st.session_state.get("sound_effects", False))
-                st.rerun()
+            st.button(
+                "Open vector operations",
+                use_container_width=True,
+                key="btn_vec",
+                on_click=_go_to_page,
+                args=("Vector Operations and Visualization",),
+            )
 
     with c2:
         with st.container(border=True):
@@ -317,10 +325,13 @@ def _render_home_page() -> None:
             st.write(
                 "Upload an image and apply rotation, scaling, reflection, shearing or translation, with the exact matrix shown beside the result."
             )
-            if st.button("Open transformations", use_container_width=True, key="btn_geo"):
-                st.session_state["vectoria_nav"] = "Geometric Transformations"
-                _play_click_sound(st.session_state.get("sound_effects", False))
-                st.rerun()
+            st.button(
+                "Open transformations",
+                use_container_width=True,
+                key="btn_geo",
+                on_click=_go_to_page,
+                args=("Geometric Transformations",),
+            )
 
     st.markdown('<div class="v-section-title">Eight vector operations</div>', unsafe_allow_html=True)
     _render_chips(EIGHT_OPS)
@@ -353,7 +364,7 @@ def _col_vec_latex(vec: np.ndarray) -> str:
 
 
 def _step_header(num: int, title: str) -> None:
-    st.markdown(f'<span class="v-step-num">{num}</span> ** {title}**'.replace("** ", "**"), unsafe_allow_html=True)
+    st.markdown(f'<span class="v-step-num">{num}</span> **{title}**', unsafe_allow_html=True)
 
 
 def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: float) -> None:
@@ -576,6 +587,14 @@ def _apply_transform(img: Image.Image, kind: str, angle_deg: float, scale: float
     return out, matrix
 
 
+def _reset_geo_params() -> None:
+    st.session_state["geo_angle"] = 30.0
+    st.session_state["geo_scale"] = 1.0
+    st.session_state["geo_shear"] = 0.2
+    st.session_state["geo_tx"] = 25
+    st.session_state["geo_ty"] = 15
+
+
 def _render_transform_page() -> None:
     st.markdown('<div class="v-script">Transform the plane.</div>', unsafe_allow_html=True)
     st.title("Geometric Transformations")
@@ -592,13 +611,7 @@ def _render_transform_page() -> None:
         with c2:
             st.markdown("**2. Transformation**")
             kind = st.selectbox("Choose transformation", FIVE_TRANSFORMS, key="geo_kind")
-            if st.button("Reset all", key="btn_reset_geo"):
-                st.session_state["geo_angle"] = 30.0
-                st.session_state["geo_scale"] = 1.0
-                st.session_state["geo_shear"] = 0.2
-                st.session_state["geo_tx"] = 25
-                st.session_state["geo_ty"] = 15
-                st.rerun()
+            st.button("Reset all", key="btn_reset_geo", on_click=_reset_geo_params)
         with c3:
             st.markdown("**3. Parameters**")
             angle = st.slider("Rotation angle (degrees)", -180.0, 180.0, value=30.0, key="geo_angle")
@@ -702,6 +715,9 @@ def _render_transform_page() -> None:
 
 def main() -> None:
     _inject_vectoria_theme()
+
+    if "vectoria_target_page" in st.session_state:
+        st.session_state["vectoria_nav"] = st.session_state.pop("vectoria_target_page")
 
     if "vectoria_nav" not in st.session_state:
         st.session_state["vectoria_nav"] = PAGES[0]
