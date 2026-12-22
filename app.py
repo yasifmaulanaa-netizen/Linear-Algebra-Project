@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import io
 import math
 from pathlib import Path
@@ -13,7 +14,7 @@ st.set_page_config(
     page_title="Team NYHIX — Linear Algebra Laboratory",
     page_icon="📐",
     layout="wide",
-    initial_sidebar_state="auto",
+    initial_sidebar_state="collapsed",
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -66,6 +67,12 @@ PAGES = [
     "Geometric Transformations",
 ]
 
+SHORT_PAGE_LABELS = {
+    "Home": "Home",
+    "Vector Operations and Visualization": "Vector Lab",
+    "Geometric Transformations": "Matrix Lab",
+}
+
 EIGHT_OPS = [
     "Vector Addition",
     "Vector Subtraction",
@@ -90,7 +97,6 @@ def _resolve_image_path(rel_path: str) -> Path | None:
     rel = Path(rel_path)
     file_name = rel.name
     stem_lower = rel.stem.lower()
-
     folder_names = [
         "assetsteam",
         "assets_team",
@@ -101,11 +107,7 @@ def _resolve_image_path(rel_path: str) -> Path | None:
         "photos",
         "team",
     ]
-
-    candidates = [BASE_DIR / rel]
-    for folder in folder_names:
-        candidates.append(BASE_DIR / folder / file_name)
-    candidates.append(BASE_DIR / file_name)
+    candidates = [BASE_DIR / rel] + [BASE_DIR / folder / file_name for folder in folder_names] + [BASE_DIR / file_name]
 
     for base in candidates:
         if base.is_file():
@@ -119,14 +121,9 @@ def _resolve_image_path(rel_path: str) -> Path | None:
         if not sub.is_dir() or sub.name.startswith((".", "__")):
             continue
         for f in sub.rglob("*"):
-            if not f.is_file():
-                continue
-            if f.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
-                continue
-            fname_l = f.name.lower()
-            if fname_l == file_name.lower() or stem_lower in fname_l:
-                return f
-
+            if f.is_file() and f.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}:
+                if f.name.lower() == file_name.lower() or stem_lower in f.name.lower():
+                    return f
     return None
 
 
@@ -139,11 +136,10 @@ def _resolve_logo_path() -> Path | None:
 
 
 def _fit_portrait(img: Image.Image, size: tuple[int, int] = (520, 440)) -> Image.Image:
-    rgb = img.convert("RGB")
-    return ImageOps.fit(rgb, size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.35))
+    return ImageOps.fit(img.convert("RGB"), size, method=Image.Resampling.LANCZOS, centering=(0.5, 0.35))
 
 
-def _inject_vectoria_theme() -> None:
+def _inject_theme() -> None:
     st.markdown(
         """
         <style>
@@ -153,53 +149,97 @@ def _inject_vectoria_theme() -> None:
             --paper: #faf7f2;
             --surface: #fffdf9;
             --ink: #141c24;
-            --muted: #5c6670;
-            --line: #e4ddd2;
+            --muted: #525c66;
+            --line: #dfd7ca;
             --accent: #c2410c;
             --accent-soft: #fff1eb;
             --moss: #1f4e46;
+            color-scheme: light;
         }
 
         html, body, .stApp {
+            background-color: var(--paper) !important;
+            color: var(--ink) !important;
+            font-family: 'Instrument Sans', sans-serif;
             overflow-x: hidden;
         }
 
         .stApp {
-            background-color: var(--paper);
             background-image:
-                linear-gradient(to right, rgba(20, 28, 36, 0.032) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(20, 28, 36, 0.032) 1px, transparent 1px);
+                linear-gradient(to right, rgba(20, 28, 36, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(20, 28, 36, 0.03) 1px, transparent 1px);
             background-size: 36px 36px;
-            color: var(--ink);
-            font-family: 'Instrument Sans', sans-serif;
         }
 
         .block-container {
-            padding-top: 1.4rem;
+            padding-top: 1.15rem;
             padding-bottom: 3rem;
-            max-width: 1280px;
+            max-width: 1260px;
+        }
+
+        /* Paksa kontras teks label & caption di main & sidebar */
+        .stApp [data-testid="stWidgetLabel"],
+        .stApp [data-testid="stWidgetLabel"] p,
+        .stApp .stMarkdown p,
+        .stApp .stCaption,
+        section[data-testid="stSidebar"] label,
+        section[data-testid="stSidebar"] p,
+        section[data-testid="stSidebar"] span {
+            color: var(--ink) !important;
+            opacity: 1 !important;
+        }
+        .stApp .stCaption {
+            color: var(--muted) !important;
         }
 
         /* Sidebar */
         section[data-testid="stSidebar"] {
-            background: #f3ede3;
+            background-color: #f3ede3 !important;
             border-right: 1px solid var(--line);
-            max-width: 86vw;
+            width: min(310px, 84vw) !important;
         }
-        section[data-testid="stSidebar"] .stMarkdown,
-        section[data-testid="stSidebar"] .stCaption {
+
+        /* Sembunyikan hanya label atas radio navigasi (bukan label opsi) */
+        section[data-testid="stSidebar"] .stRadio > div[data-testid="stWidgetLabel"] {
+            display: none !important;
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label {
+            display: flex !important;
+            align-items: center;
+            width: 100% !important;
+            box-sizing: border-box;
+            background-color: var(--surface) !important;
+            border: 1px solid var(--line) !important;
+            border-radius: 11px;
+            padding: 10px 12px;
+            margin: 0 !important;
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label *,
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) * {
             color: var(--ink) !important;
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) {
+            background-color: var(--ink) !important;
+            border-color: var(--ink) !important;
+        }
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) * {
+            color: #fffdf9 !important;
         }
 
         .v-brand-row {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 4px 0 12px 0;
+            gap: 11px;
+            padding-bottom: 10px;
         }
         .v-brand-logo {
-            width: 48px;
-            height: 48px;
+            width: 44px;
+            height: 44px;
             object-fit: contain;
             border-radius: 10px;
             background: #ffffff;
@@ -209,69 +249,25 @@ def _inject_vectoria_theme() -> None:
         }
         .v-brand-title {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: 1.15rem;
+            font-size: 1.12rem;
             font-weight: 700;
-            line-height: 1.15;
             color: var(--ink);
         }
         .v-brand-sub {
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             font-weight: 600;
             color: var(--muted);
-        }
-
-        /* Sembunyikan hanya label widget radio ('Navigation'), jangan sembunyikan opsi */
-        section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] {
-            display: none !important;
-        }
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            width: 100%;
-        }
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label {
-            display: flex !important;
-            align-items: center;
-            gap: 8px;
-            width: 100% !important;
-            box-sizing: border-box;
-            background: var(--surface) !important;
-            color: var(--ink) !important;
-            border: 1px solid var(--line) !important;
-            border-radius: 12px;
-            padding: 10px 13px;
-            font-weight: 700 !important;
-            font-size: 0.9rem;
-            margin: 0 !important;
-        }
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label p,
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label span {
-            color: inherit !important;
-            opacity: 1 !important;
-        }
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) {
-            background: var(--ink) !important;
-            border-color: var(--ink) !important;
-            color: #fffdf9 !important;
         }
 
         .v-sidebar-card {
             background: var(--surface);
             border: 1px solid var(--line);
-            border-radius: 14px;
-            padding: 12px 14px;
-            margin-top: 12px;
-        }
-        .v-sidebar-meta {
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
             font-size: 0.83rem;
-            font-weight: 600;
             color: var(--muted);
             line-height: 1.5;
-            margin-bottom: 3px;
-        }
-        .v-sidebar-meta strong {
-            color: var(--ink);
         }
 
         /* Hero */
@@ -279,62 +275,57 @@ def _inject_vectoria_theme() -> None:
             background: var(--surface);
             border: 1px solid var(--line);
             border-top: 4px solid var(--accent);
-            border-radius: 20px;
-            padding: 24px 26px;
-            box-shadow: 0 10px 26px rgba(20, 28, 36, 0.045);
-            margin-bottom: 18px;
+            border-radius: 18px;
+            padding: 22px 24px;
+            margin-bottom: 16px;
         }
         .v-eyebrow {
             display: inline-block;
             font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.14em;
+            letter-spacing: 0.13em;
             text-transform: uppercase;
-            color: var(--accent);
+            color: var(--accent) !important;
             background: var(--accent-soft);
             border: 1px solid #fed7c3;
             border-radius: 999px;
-            padding: 4px 12px;
-            margin-bottom: 10px;
+            padding: 4px 11px;
+            margin-bottom: 8px;
         }
         .v-hero-title {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: clamp(1.85rem, 4vw, 3.2rem);
+            font-size: clamp(1.85rem, 4vw, 3.1rem);
             font-weight: 700;
             line-height: 1.08;
-            letter-spacing: -0.025em;
             color: var(--ink);
-            margin: 0 0 10px 0;
+            margin: 0 0 8px 0;
         }
         .v-hero-sub {
-            font-size: 1rem;
+            font-size: 0.98rem;
             color: var(--muted);
-            max-width: 700px;
-            line-height: 1.58;
-            margin-bottom: 16px;
+            line-height: 1.55;
+            margin-bottom: 14px;
         }
         .v-kpi-row {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 12px;
+            gap: 10px;
             border-top: 1px solid var(--line);
-            padding-top: 14px;
+            padding-top: 12px;
         }
         .v-kpi-item {
             border-left: 3px solid var(--moss);
-            padding-left: 11px;
-            min-width: 0;
+            padding-left: 10px;
         }
         .v-kpi-num {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: 1.25rem;
+            font-size: 1.2rem;
             font-weight: 700;
             color: var(--ink);
         }
         .v-kpi-lbl {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--muted);
-            font-weight: 500;
         }
 
         .v-section-head {
@@ -342,81 +333,52 @@ def _inject_vectoria_theme() -> None:
             flex-wrap: wrap;
             align-items: baseline;
             justify-content: space-between;
-            gap: 6px;
             border-bottom: 1px solid var(--line);
-            padding-bottom: 8px;
-            margin: 26px 0 12px 0;
+            padding-bottom: 6px;
+            margin: 24px 0 12px 0;
         }
         .v-section-title {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: 1.25rem;
+            font-size: 1.22rem;
             font-weight: 700;
             color: var(--ink);
             margin: 0;
         }
         .v-section-hint {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: var(--muted);
             font-weight: 600;
         }
 
         .v-badge {
             display: inline-block;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             color: var(--moss);
             background: #edf5f3;
             border: 1px solid #cce3de;
             border-radius: 999px;
-            padding: 3px 10px;
-            margin-bottom: 8px;
+            padding: 2px 9px;
+            margin-bottom: 6px;
         }
         .v-badge-leader {
             display: inline-block;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             color: var(--accent);
             background: var(--accent-soft);
             border: 1px solid #fed7c3;
             border-radius: 999px;
-            padding: 3px 10px;
+            padding: 2px 9px;
             margin-left: 6px;
-            margin-bottom: 8px;
-        }
-        .v-icon-box {
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            background: var(--accent-soft);
-            border: 1px solid #fed7c3;
-            color: var(--accent);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 18px;
-            font-weight: 700;
-            margin-bottom: 10px;
-        }
-        .v-step-num {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 24px;
-            height: 24px;
-            border-radius: 999px;
-            background: var(--ink);
-            color: #fffdf9;
-            font-weight: 700;
-            font-size: 0.8rem;
-            margin-right: 8px;
         }
         .v-result-box {
             background: var(--paper);
             border: 1px solid var(--line);
             border-left: 4px solid var(--accent);
-            border-radius: 12px;
-            padding: 12px 16px;
-            margin: 8px 0 14px 0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin: 8px 0 12px 0;
             overflow-x: auto;
         }
         .v-note-box {
@@ -428,112 +390,78 @@ def _inject_vectoria_theme() -> None:
             color: var(--ink);
             line-height: 1.6;
         }
-        .v-param-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 8px;
-        }
-        .v-param-table th {
-            background: var(--ink);
-            color: #fffdf9;
-            text-align: left;
-            padding: 8px 12px;
-            border: 1px solid var(--line);
-        }
-        .v-param-table td {
-            padding: 8px 12px;
-            border: 1px solid var(--line);
-            font-weight: 600;
-            background: var(--surface);
-        }
 
         div[data-testid="stVerticalBlockBorderWrapper"] {
-            background: var(--surface);
+            background-color: var(--surface) !important;
             border-color: var(--line) !important;
             border-radius: 16px !important;
-            box-shadow: 0 6px 18px rgba(20, 28, 36, 0.035);
         }
 
-        div.stButton > button {
-            background: var(--ink);
-            color: #fffdf9;
-            border: 1px solid var(--ink);
-            border-radius: 11px;
-            padding: 0.56rem 0.9rem;
-            font-weight: 600;
-            white-space: normal;
-        }
-        div.stButton > button:hover {
-            background: var(--accent);
-            border-color: var(--accent);
-            color: #fffdf9;
-        }
-
-        div[class*="st-key-chip_"] button {
-            background: var(--surface) !important;
-            color: var(--ink) !important;
-            border: 1px solid var(--line) !important;
-            border-radius: 999px !important;
-            padding: 0.44rem 0.8rem !important;
-            font-size: 0.84rem !important;
+        /* Tombol utama & download: paksa warna teks terang di atas gelap */
+        div.stButton > button,
+        div.stDownloadButton > button {
+            background-color: #141c24 !important;
+            color: #fffdf9 !important;
+            border: 1px solid #141c24 !important;
+            border-radius: 10px !important;
+            padding: 0.52rem 0.85rem !important;
             font-weight: 600 !important;
         }
-        div[class*="st-key-chip_"] button:hover {
-            background: var(--accent-soft) !important;
-            color: var(--accent) !important;
-            border-color: var(--accent) !important;
+        div.stButton > button *,
+        div.stDownloadButton > button * {
+            color: #fffdf9 !important;
+        }
+        div.stButton > button:hover,
+        div.stDownloadButton > button:hover {
+            background-color: #c2410c !important;
+            border-color: #c2410c !important;
         }
 
-        section[data-testid="stSidebar"] div[class*="st-key-demo_"] button {
-            background: var(--surface) !important;
-            color: var(--ink) !important;
-            border: 1px solid var(--line) !important;
-            border-radius: 10px !important;
-            text-align: left !important;
+        /* Chips outline */
+        div[class*="st-key-chip_"] button {
+            background-color: #fffdf9 !important;
+            color: #141c24 !important;
+            border: 1px solid #d5ccc0 !important;
+            border-radius: 999px !important;
+        }
+        div[class*="st-key-chip_"] button * {
+            color: #141c24 !important;
+        }
+        div[class*="st-key-chip_"] button:hover {
+            background-color: #fff1eb !important;
+            border-color: #c2410c !important;
+        }
+        div[class*="st-key-chip_"] button:hover * {
+            color: #c2410c !important;
+        }
+
+        /* File uploader kontras terang */
+        [data-testid="stFileUploaderDropzone"] {
+            background-color: #f6f2eb !important;
+            border: 1px dashed #b8aea0 !important;
+            color: #141c24 !important;
+        }
+        [data-testid="stFileUploaderDropzone"] button {
+            background-color: #141c24 !important;
+            color: #fffdf9 !important;
+            border: none !important;
         }
 
         @media (max-width: 768px) {
             .block-container {
-                padding-top: 1rem;
-                padding-left: 0.9rem;
-                padding-right: 0.9rem;
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
             }
             .v-hero-band {
-                padding: 18px 18px;
-                border-radius: 16px;
+                padding: 16px;
             }
             .v-kpi-row {
                 grid-template-columns: 1fr;
-                gap: 10px;
             }
         }
         </style>
         """,
         unsafe_allow_html=True,
-    )
-
-
-def _play_click_sound(enabled: bool) -> None:
-    if not enabled:
-        return
-    st.components.v1.html(
-        """
-        <script>
-        try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.value = 520;
-            gain.gain.value = 0.03;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.05);
-        } catch (e) {}
-        </script>
-        """,
-        height=0,
     )
 
 
@@ -573,20 +501,17 @@ def _fig_to_png_bytes(fig: plt.Figure) -> bytes:
 
 def _go_to_page(target_page: str) -> None:
     st.session_state["vectoria_target_page"] = target_page
-    _play_click_sound(st.session_state.get("sound_effects", False))
 
 
 def _jump_to_op(op_name: str) -> None:
     st.session_state["vec_op"] = op_name
     st.session_state["vectoria_target_page"] = "Vector Operations and Visualization"
-    _play_click_sound(st.session_state.get("sound_effects", False))
 
 
 def _jump_to_transform(kind_name: str) -> None:
     st.session_state["geo_kind"] = kind_name
     st.session_state["geo_chain"] = False
     st.session_state["vectoria_target_page"] = "Geometric Transformations"
-    _play_click_sound(st.session_state.get("sound_effects", False))
 
 
 def _apply_presenter_demo(demo_key: str) -> None:
@@ -609,21 +534,33 @@ def _apply_presenter_demo(demo_key: str) -> None:
         st.session_state["geo_tx"] = 30
         st.session_state["geo_ty"] = -20
         st.session_state["vectoria_target_page"] = "Geometric Transformations"
-    _play_click_sound(st.session_state.get("sound_effects", False))
+
+
+def _render_mobile_quick_bar(current_page: str) -> None:
+    cols = st.columns(3, gap="small")
+    for col, page in zip(cols, PAGES):
+        label = SHORT_PAGE_LABELS[page]
+        marker = "• " if current_page == page else ""
+        col.button(
+            f"{marker}{label}",
+            key=f"quick_{page}",
+            use_container_width=True,
+            on_click=_go_to_page,
+            args=(page,),
+        )
 
 
 def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
     cols = st.columns(2, gap="small")
     for idx, item in enumerate(items):
-        with cols[idx % 2]:
-            cb = _jump_to_op if mode == "op" else _jump_to_transform
-            st.button(
-                item,
-                key=f"{prefix}_{idx}_{item}",
-                use_container_width=True,
-                on_click=cb,
-                args=(item,),
-            )
+        cb = _jump_to_op if mode == "op" else _jump_to_transform
+        cols[idx % 2].button(
+            item,
+            key=f"{prefix}_{idx}_{item}",
+            use_container_width=True,
+            on_click=cb,
+            args=(item,),
+        )
 
 
 def _render_home_page() -> None:
@@ -632,7 +569,7 @@ def _render_home_page() -> None:
         <div class="v-hero-band">
             <div class="v-eyebrow">Team {TEAM_NAME} · {INSTITUTION_NAME}</div>
             <h1 class="v-hero-title">Linear Algebra, Visualized.</h1>
-            <div class="v-hero-sub">Editorial laboratory for 2D/3D vector operations, basis tracking, and homogeneous 3×3 geometric transformations.</div>
+            <div class="v-hero-sub">Interactive laboratory for 2D/3D vector operations, basis tracking, and homogeneous 3×3 geometric transformations.</div>
             <div class="v-kpi-row">
                 <div class="v-kpi-item"><div class="v-kpi-num">8 Ops</div><div class="v-kpi-lbl">2D &amp; 3D Vector Lab</div></div>
                 <div class="v-kpi-item"><div class="v-kpi-num">5 + Chain</div><div class="v-kpi-lbl">3×3 Matrix Composition</div></div>
@@ -646,87 +583,33 @@ def _render_home_page() -> None:
     c1, c2 = st.columns(2, gap="medium")
     with c1:
         with st.container(border=True):
-            st.markdown('<div class="v-icon-box">↗</div>', unsafe_allow_html=True)
             st.subheader("Vector Operations and Visualization")
-            st.write(
-                "Explore eight operations with step-by-step LaTeX derivations, angle/orthogonality presets, summary exports, and PNG plots."
-            )
-            st.button(
-                "Open vector operations",
-                use_container_width=True,
-                key="btn_vec",
-                on_click=_go_to_page,
-                args=("Vector Operations and Visualization",),
-            )
-
+            st.write("Eight operations with LaTeX steps, angle presets, summary export, and PNG plots.")
+            st.button("Open Vector Lab", use_container_width=True, key="btn_vec", on_click=_go_to_page, args=("Vector Operations and Visualization",))
     with c2:
         with st.container(border=True):
-            st.markdown('<div class="v-icon-box">⊞</div>', unsafe_allow_html=True)
             st.subheader("Geometric Transformations")
-            st.write(
-                "Apply single or chained 3×3 matrix transforms with live basis vectors, before/after comparison, and report exports."
-            )
-            st.button(
-                "Open transformations",
-                use_container_width=True,
-                key="btn_geo",
-                on_click=_go_to_page,
-                args=("Geometric Transformations",),
-            )
+            st.write("Single or chained 3×3 transforms with live basis vectors, comparison view, and reports.")
+            st.button("Open Matrix Lab", use_container_width=True, key="btn_geo", on_click=_go_to_page, args=("Geometric Transformations",))
 
-    st.markdown(
-        '<div class="v-section-head"><h2 class="v-section-title">Eight vector operations</h2><span class="v-section-hint">Click to jump</span></div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="v-section-head"><h2 class="v-section-title">Eight vector operations</h2><span class="v-section-hint">Tap to open</span></div>', unsafe_allow_html=True)
     _render_interactive_chips(EIGHT_OPS, "chip_op", "op")
 
-    st.markdown(
-        '<div class="v-section-head"><h2 class="v-section-title">Five geometric transformations</h2><span class="v-section-hint">Click to jump</span></div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown('<div class="v-section-head"><h2 class="v-section-title">Five geometric transformations</h2><span class="v-section-hint">Tap to open</span></div>', unsafe_allow_html=True)
     _render_interactive_chips(FIVE_TRANSFORMS, "chip_geo", "geo")
 
-    st.markdown(
-        f'<div class="v-section-head"><h2 class="v-section-title">Team {TEAM_NAME}</h2><span class="v-section-hint">Industrial Engineering</span></div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown(f'<div class="v-section-head"><h2 class="v-section-title">Team {TEAM_NAME}</h2><span class="v-section-hint">Industrial Engineering</span></div>', unsafe_allow_html=True)
     cols = st.columns(len(TEAM_MEMBERS), gap="medium")
     for col, member in zip(cols, TEAM_MEMBERS):
         with col:
             with st.container(border=True):
                 photo_path = _resolve_image_path(member["photo"])
-                if photo_path is not None:
-                    fitted = _fit_portrait(Image.open(photo_path))
-                    st.image(fitted, use_container_width=True)
-                else:
-                    st.image(
-                        _avatar_fallback(
-                            member["name"],
-                            member["role"],
-                            member["batch"],
-                            member["major"],
-                        ),
-                        use_container_width=True,
-                    )
-                leader_badge = (
-                    '<span class="v-badge-leader">Leader</span>'
-                    if member["role"].lower() == "team leader"
-                    else ""
-                )
-                st.markdown(
-                    f'<span class="v-badge">{member["batch"]}</span>{leader_badge}',
-                    unsafe_allow_html=True,
-                )
+                img = _fit_portrait(Image.open(photo_path)) if photo_path else _avatar_fallback(member["name"], member["role"], member["batch"], member["major"])
+                st.image(img, use_container_width=True)
+                leader_badge = '<span class="v-badge-leader">Leader</span>' if member["role"].lower() == "team leader" else ""
+                st.markdown(f'<span class="v-badge">{member["batch"]}</span>{leader_badge}', unsafe_allow_html=True)
                 st.markdown(f"**{member['name']}**")
-                st.caption(member["role"])
-                st.caption(member["major"])
-
-    with st.expander("Linear Algebra Quick Reference"):
-        st.markdown(
-            "- **Orthogonality:** $\\mathbf{A}\\cdot\\mathbf{B} = 0$ (angle $= 90^\\circ$).\n"
-            "- **Parallelism:** $\\mathbf{A} = c\\mathbf{B}$ or $\\|\\mathbf{A}\\times\\mathbf{B}\\| = 0$ in 3D.\n"
-            "- **Homogeneous composition:** $M_{\\text{total}} = M_3 M_2 M_1$ applied right-to-left on $(x, y, 1)^T$."
-        )
+                st.caption(f"{member['role']} · {member['major']}")
 
 
 def _col_vec_latex(vec: np.ndarray) -> str:
@@ -734,155 +617,26 @@ def _col_vec_latex(vec: np.ndarray) -> str:
     return f"\\begin{{pmatrix}} {rows} \\end{{pmatrix}}"
 
 
-def _step_header(num: int, title: str) -> None:
-    st.markdown(f'<span class="v-step-num">{num}</span> **{title}**', unsafe_allow_html=True)
-
-
 def _build_vector_report(op: str, a: np.ndarray, b: np.ndarray, k: float) -> str:
-    norm_a = float(np.linalg.norm(a))
-    norm_b = float(np.linalg.norm(b))
-    dot_ab = float(np.dot(a, b))
+    norm_a, norm_b, dot_ab = float(np.linalg.norm(a)), float(np.linalg.norm(b)), float(np.dot(a, b))
     lines = [
         f"# Team {TEAM_NAME} — {op}",
-        f"Team: {TEAM_NAME} | Institution: {INSTITUTION_NAME} | Lecturer: {LECTURER_NAME}",
-        f"Vector A: {a.tolist()} (||A|| = {norm_a:.4f})",
-        f"Vector B: {b.tolist()} (||B|| = {norm_b:.4f})",
-        f"Scalar k: {k:g}",
-        f"Dot Product A·B: {dot_ab:.4f}",
+        f"Lecturer: {LECTURER_NAME} | {INSTITUTION_NAME}",
+        f"A = {a.tolist()} (||A||={norm_a:.4f}), B = {b.tolist()} (||B||={norm_b:.4f}), k = {k:g}",
+        f"A·B = {dot_ab:.4f}",
     ]
     if op == "Vector Addition":
-        lines.append(f"Result: {(a + b).tolist()}")
+        lines.append(f"Result = {(a + b).tolist()}")
     elif op == "Vector Subtraction":
-        lines.append(f"Result: {(a - b).tolist()}")
+        lines.append(f"Result = {(a - b).tolist()}")
     elif op == "Scalar Multiplication":
-        lines.append(f"Result: {(k * a).tolist()}")
+        lines.append(f"Result = {(k * a).tolist()}")
     elif op == "Cross Product" and len(a) == 3:
-        lines.append(f"Result: {np.cross(a, b).tolist()}")
+        lines.append(f"Result = {np.cross(a, b).tolist()}")
     elif op == "Vector Projection":
         denom = float(np.dot(b, b))
-        proj = (dot_ab / denom) * b if denom > 0 else a * 0
-        lines.append(f"Result: {proj.tolist()}")
+        lines.append(f"Result = {((dot_ab / denom) * b if denom > 0 else a * 0).tolist()}")
     return "\n".join(lines)
-
-
-def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: float) -> None:
-    with st.container(border=True):
-        st.subheader(f"{op}: calculation")
-        norm_a = float(np.linalg.norm(a))
-        norm_b = float(np.linalg.norm(b))
-        dot_ab = float(np.dot(a, b))
-
-        if op == "Vector Addition":
-            res = a + b
-            _step_header(1, "Formula")
-            st.latex(r"\mathbf{A} + \mathbf{B} = \begin{pmatrix} a_1 + b_1 \\ a_2 + b_2 \end{pmatrix}" if len(a) == 2 else r"\mathbf{A} + \mathbf{B} = \mathbf{a} + \mathbf{b}")
-            _step_header(2, "Numerical calculation")
-            st.latex(f"\\mathbf{{A}} + \\mathbf{{B}} = {_col_vec_latex(a)} + {_col_vec_latex(b)} = {_col_vec_latex(res)}")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(f"\\mathbf{{A}} + \\mathbf{{B}} = {_col_vec_latex(res)}")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write(
-                f"Vector addition combines two displacements. Its norm is |A + B| = {np.linalg.norm(res):.4f}, "
-                f"which satisfies the triangle inequality against |A| + |B| = {norm_a + norm_b:.4f}."
-            )
-        elif op == "Vector Subtraction":
-            res = a - b
-            _step_header(1, "Formula")
-            st.latex(r"\mathbf{A} - \mathbf{B}")
-            _step_header(2, "Numerical calculation")
-            st.latex(f"\\mathbf{{A}} - \\mathbf{{B}} = {_col_vec_latex(a)} - {_col_vec_latex(b)} = {_col_vec_latex(res)}")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(f"\\mathbf{{A}} - \\mathbf{{B}} = {_col_vec_latex(res)}")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write(f"Represents the displacement from B to A, with magnitude {np.linalg.norm(res):.4f}.")
-        elif op == "Scalar Multiplication":
-            res = k * a
-            _step_header(1, "Formula")
-            st.latex(r"k\mathbf{A}")
-            _step_header(2, "Numerical calculation")
-            st.latex(f"{k:g} \\cdot {_col_vec_latex(a)} = {_col_vec_latex(res)}")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(f"k\\mathbf{{A}} = {_col_vec_latex(res)}")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write(f"Scales the length of A by |k| = {abs(k):g} and reverses direction if k < 0.")
-        elif op == "Dot Product":
-            _step_header(1, "Formula")
-            st.latex(r"\mathbf{A}\cdot\mathbf{B} = \sum a_i b_i")
-            _step_header(2, "Numerical calculation")
-            terms = " + ".join(f"({a[i]:g})({b[i]:g})" for i in range(len(a)))
-            st.latex(f"\\mathbf{{A}}\\cdot\\mathbf{{B}} = {terms} = {dot_ab:.4f}")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(f"\\mathbf{{A}}\\cdot\\mathbf{{B}} = {dot_ab:.4f}")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write("Measures alignment between A and B: positive means acute, zero means orthogonal, negative means obtuse.")
-        elif op == "Cross Product":
-            _step_header(1, "Formula")
-            st.latex(r"\mathbf{A}\times\mathbf{B}")
-            if len(a) == 3:
-                res = np.cross(a, b)
-                _step_header(2, "Numerical calculation")
-                st.latex(f"{_col_vec_latex(a)} \\times {_col_vec_latex(b)} = {_col_vec_latex(res)}")
-                _step_header(3, "Result")
-                st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-                st.latex(f"\\mathbf{{A}}\\times\\mathbf{{B}} = {_col_vec_latex(res)}")
-                st.markdown("</div>", unsafe_allow_html=True)
-                _step_header(4, "Interpretation")
-                st.write(f"Produces a vector perpendicular to both A and B with magnitude {np.linalg.norm(res):.4f}.")
-            else:
-                st.info("Switch Dimension to 3D to compute the 3D cross product.")
-        elif op == "Vector Magnitude":
-            _step_header(1, "Formula")
-            st.latex(r"\|\mathbf{A}\| = \sqrt{\sum a_i^2}")
-            _step_header(2, "Numerical calculation")
-            st.latex(rf"\|\mathbf{{A}}\| = {norm_a:.4f}, \quad \|\mathbf{{B}}\| = {norm_b:.4f}")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(rf"\|\mathbf{{A}}\| = {norm_a:.4f}")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write("Euclidean length of the vector from the origin.")
-        elif op == "Angle Between Two Vectors":
-            denom = norm_a * norm_b
-            cos_val = max(-1.0, min(1.0, dot_ab / denom)) if denom > 0 else 0.0
-            deg = math.degrees(math.acos(cos_val)) if denom > 0 else 0.0
-            _step_header(1, "Formula")
-            st.latex(r"\theta = \arccos\!\left(\frac{\mathbf{A}\cdot\mathbf{B}}{\|\mathbf{A}\|\|\mathbf{B}\|}\right)")
-            _step_header(2, "Numerical calculation")
-            st.latex(f"\\cos\\theta = \\frac{{{dot_ab:.4f}}}{{{denom:.4f}}} = {cos_val:.4f} \\Rightarrow \\theta = {deg:.2f}^\\circ")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(f"\\theta = {deg:.2f}^\\circ")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write("Angle separating the two directed segments in space.")
-        else:
-            denom = float(np.dot(b, b))
-            proj = (dot_ab / denom) * b if denom > 0 else a * 0
-            _step_header(1, "Formula")
-            st.latex(r"\operatorname{proj}_{\mathbf{B}}(\mathbf{A}) = \frac{\mathbf{A}\cdot\mathbf{B}}{\mathbf{B}\cdot\mathbf{B}}\mathbf{B}")
-            _step_header(2, "Numerical calculation")
-            st.latex(f"\\operatorname{{proj}}_{{\\mathbf{{B}}}}(\\mathbf{{A}}) = {_col_vec_latex(proj)}")
-            _step_header(3, "Result")
-            st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
-            st.latex(f"\\operatorname{{proj}}_{{\\mathbf{{B}}}}(\\mathbf{{A}}) = {_col_vec_latex(proj)}")
-            st.markdown("</div>", unsafe_allow_html=True)
-            _step_header(4, "Interpretation")
-            st.write("Component of A lying along the direction of B.")
-
-        st.download_button(
-            "Export calculation summary (.md)",
-            data=_build_vector_report(op, a, b, k).encode("utf-8"),
-            file_name="nyhix_calculation_summary.md",
-            mime="text/markdown",
-        )
 
 
 def _apply_vector_preset(preset: str) -> None:
@@ -907,11 +661,9 @@ def _apply_vector_preset(preset: str) -> None:
 def _render_vector_page() -> None:
     st.markdown('<div class="v-eyebrow">Vector Lab</div>', unsafe_allow_html=True)
     st.title("Vector Operations and Visualization")
-    st.caption(
-        "Choose an operation, enter the components, and the formula, the numerical steps and the plot all update together."
-    )
+    st.caption("Formula, langkah numerik, dan plot diperbarui otomatis.")
 
-    left, right = st.columns([1, 1.35], gap="medium")
+    left, right = st.columns([1, 1.3], gap="medium")
     with left:
         with st.container(border=True):
             st.subheader("Inputs")
@@ -925,103 +677,96 @@ def _render_vector_page() -> None:
 
             st.markdown("**Vector A**")
             a_cols = st.columns(3 if dim == "3D" else 2)
-            ax = a_cols[0].number_input("x", value=3.0, step=0.5, key="ax")
-            ay = a_cols[1].number_input("y", value=2.0, step=0.5, key="ay")
-            az = a_cols[2].number_input("z", value=1.0, step=0.5, key="az") if dim == "3D" else 0.0
+            ax = a_cols[0].number_input("Ax", value=3.0, step=0.5, key="ax")
+            ay = a_cols[1].number_input("Ay", value=2.0, step=0.5, key="ay")
+            az = a_cols[2].number_input("Az", value=1.0, step=0.5, key="az") if dim == "3D" else 0.0
 
             st.markdown("**Vector B**")
             b_cols = st.columns(3 if dim == "3D" else 2)
-            bx = b_cols[0].number_input("x ", value=1.0, step=0.5, key="bx")
-            by = b_cols[1].number_input("y ", value=3.0, step=0.5, key="by")
-            bz = b_cols[2].number_input("z ", value=2.0, step=0.5, key="bz") if dim == "3D" else 0.0
+            bx = b_cols[0].number_input("Bx", value=1.0, step=0.5, key="bx")
+            by = b_cols[1].number_input("By", value=3.0, step=0.5, key="by")
+            bz = b_cols[2].number_input("Bz", value=2.0, step=0.5, key="bz") if dim == "3D" else 0.0
 
             scalar = st.number_input("Scalar k", value=2.0, step=0.5, key="scalar_k")
 
     a = np.array([ax, ay, az] if dim == "3D" else [ax, ay], dtype=float)
     b = np.array([bx, by, bz] if dim == "3D" else [bx, by], dtype=float)
 
+    result_vec = None
+    if op == "Vector Addition":
+        result_vec = a + b
+    elif op == "Vector Subtraction":
+        result_vec = a - b
+    elif op == "Scalar Multiplication":
+        result_vec = scalar * a
+    elif op == "Cross Product" and dim == "3D":
+        result_vec = np.cross(a, b)
+    elif op == "Vector Projection":
+        denom = float(np.dot(b, b))
+        result_vec = (float(np.dot(a, b)) / denom) * b if denom > 0 else a * 0
+
     with right:
         with st.container(border=True):
             st.subheader(f"{op} ({dim})")
-            result_vec = None
-            if op == "Vector Addition":
-                result_vec = a + b
-            elif op == "Vector Subtraction":
-                result_vec = a - b
-            elif op == "Scalar Multiplication":
-                result_vec = scalar * a
-            elif op == "Cross Product" and dim == "3D":
-                result_vec = np.cross(a, b)
-            elif op == "Vector Projection":
-                denom = float(np.dot(b, b))
-                result_vec = (float(np.dot(a, b)) / denom) * b if denom > 0 else a * 0
-
             if dim == "2D":
-                fig, ax_plot = plt.subplots(figsize=(6.4, 5.0))
+                fig, ax_plot = plt.subplots(figsize=(6.2, 4.8))
                 fig.patch.set_facecolor("#fffdf9")
                 ax_plot.set_facecolor("#faf7f2")
                 ax_plot.axhline(0, color="#94a3b8", linewidth=1)
                 ax_plot.axvline(0, color="#94a3b8", linewidth=1)
                 ax_plot.grid(True, linestyle="--", alpha=0.35)
-
                 ax_plot.quiver(0, 0, a[0], a[1], angles="xy", scale_units="xy", scale=1, color="#141c24", width=0.012)
                 ax_plot.text(a[0], a[1], f" A({a[0]:g}, {a[1]:g})", color="#141c24", fontweight="bold")
-
                 ax_plot.quiver(0, 0, b[0], b[1], angles="xy", scale_units="xy", scale=1, color="#1f4e46", width=0.012)
                 ax_plot.text(b[0], b[1], f" B({b[0]:g}, {b[1]:g})", color="#1f4e46", fontweight="bold")
-
-                if op == "Vector Addition" and result_vec is not None:
-                    ax_plot.plot([a[0], result_vec[0]], [a[1], result_vec[1]], linestyle="--", color="#1f4e46", alpha=0.7)
-                    ax_plot.plot([b[0], result_vec[0]], [b[1], result_vec[1]], linestyle="--", color="#141c24", alpha=0.7)
-
                 if result_vec is not None:
                     ax_plot.quiver(0, 0, result_vec[0], result_vec[1], angles="xy", scale_units="xy", scale=1, color="#c2410c", width=0.014)
-                    ax_plot.text(result_vec[0], result_vec[1], f" Result({result_vec[0]:.1f}, {result_vec[1]:.1f})", color="#c2410c", fontweight="bold")
-
+                    ax_plot.text(result_vec[0], result_vec[1], f" R({result_vec[0]:.1f}, {result_vec[1]:.1f})", color="#c2410c", fontweight="bold")
                 pts = [a, b] + ([result_vec] if result_vec is not None else [])
                 lim = max(5.0, float(np.max(np.abs(np.vstack(pts)))) + 1.5)
                 ax_plot.set_xlim(-lim, lim)
                 ax_plot.set_ylim(-lim, lim)
                 ax_plot.set_aspect("equal")
-                ax_plot.set_xlabel("x-axis")
-                ax_plot.set_ylabel("y-axis")
                 st.pyplot(fig, use_container_width=True)
-                st.download_button(
-                    "Download plot (PNG)",
-                    data=_fig_to_png_bytes(fig),
-                    file_name="vector_plot_2d.png",
-                    mime="image/png",
-                )
+                st.download_button("Download plot (PNG)", data=_fig_to_png_bytes(fig), file_name="vector_plot_2d.png", mime="image/png", use_container_width=True)
                 plt.close(fig)
             else:
-                fig = plt.figure(figsize=(6.4, 5.0))
+                fig = plt.figure(figsize=(6.2, 4.8))
                 fig.patch.set_facecolor("#fffdf9")
                 ax3 = fig.add_subplot(111, projection="3d")
                 ax3.quiver(0, 0, 0, a[0], a[1], a[2], color="#141c24", linewidth=2.2)
-                ax3.text(a[0], a[1], a[2], " A", color="#141c24", fontweight="bold")
                 ax3.quiver(0, 0, 0, b[0], b[1], b[2], color="#1f4e46", linewidth=2.2)
-                ax3.text(b[0], b[1], b[2], " B", color="#1f4e46", fontweight="bold")
                 if result_vec is not None:
                     ax3.quiver(0, 0, 0, result_vec[0], result_vec[1], result_vec[2], color="#c2410c", linewidth=2.5)
-                    ax3.text(result_vec[0], result_vec[1], result_vec[2], " Result", color="#c2410c", fontweight="bold")
                 pts = [a, b] + ([result_vec] if result_vec is not None else [])
                 lim = max(4.0, float(np.max(np.abs(np.vstack(pts)))) + 1.0)
                 ax3.set_xlim(-lim, lim)
                 ax3.set_ylim(-lim, lim)
                 ax3.set_zlim(-lim, lim)
-                ax3.set_xlabel("X")
-                ax3.set_ylabel("Y")
-                ax3.set_zlabel("Z")
                 st.pyplot(fig, use_container_width=True)
-                st.download_button(
-                    "Download plot (PNG)",
-                    data=_fig_to_png_bytes(fig),
-                    file_name="vector_plot_3d.png",
-                    mime="image/png",
-                )
+                st.download_button("Download plot (PNG)", data=_fig_to_png_bytes(fig), file_name="vector_plot_3d.png", mime="image/png", use_container_width=True)
                 plt.close(fig)
 
-    _render_calculation_breakdown(op, a, b, scalar)
+    with st.container(border=True):
+        st.subheader("Step-by-step & Summary")
+        dot_ab = float(np.dot(a, b))
+        norm_a, norm_b = float(np.linalg.norm(a)), float(np.linalg.norm(b))
+        st.markdown('<div class="v-result-box">', unsafe_allow_html=True)
+        if result_vec is not None:
+            st.latex(f"\\text{{Result}} = {_col_vec_latex(result_vec)}")
+        elif op == "Dot Product":
+            st.latex(f"\\mathbf{{A}}\\cdot\\mathbf{{B}} = {dot_ab:.4f}")
+        elif op == "Vector Magnitude":
+            st.latex(rf"\|\mathbf{{A}}\| = {norm_a:.4f}, \quad \|\mathbf{{B}}\| = {norm_b:.4f}")
+        else:
+            denom = norm_a * norm_b
+            cos_val = max(-1.0, min(1.0, dot_ab / denom)) if denom > 0 else 0.0
+            st.latex(f"\\theta = {math.degrees(math.acos(cos_val)):.2f}^\\circ")
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        report = _build_vector_report(op, a, b, scalar)
+        st.code(report, language="markdown")
+        st.download_button("Export summary (.md)", data=report.encode("utf-8"), file_name="nyhix_vector_summary.md", mime="text/markdown", use_container_width=True)
 
 
 def _matrix_for_kind(kind: str, w: int, h: int, angle_deg: float, scale: float, shear_x: float, tx: int, ty: int) -> np.ndarray:
@@ -1066,41 +811,24 @@ def _reset_geo_params() -> None:
     st.session_state["geo_ty"] = 15
 
 
-def _build_transform_report(mode_label: str, mat: np.ndarray, corners: np.ndarray, t_corners: np.ndarray) -> str:
-    rows = "\n".join(
-        f"- Corner {i+1}: ({corners[i,0]:.0f}, {corners[i,1]:.0f}) -> ({t_corners[i,0]:.2f}, {t_corners[i,1]:.2f})"
-        for i in range(4)
-    )
-    mat_txt = "\n".join("  " + " ".join(f"{v:8.3f}" for v in r) for r in mat)
-    return (
-        f"# Team {TEAM_NAME} — Geometric Transformation ({mode_label})\n"
-        f"Team: {TEAM_NAME} | Institution: {INSTITUTION_NAME} | Lecturer: {LECTURER_NAME}\n\n"
-        f"Matrix:\n{mat_txt}\n\n"
-        f"Corner Coordinates:\n{rows}\n"
-    )
-
-
 def _render_transform_page() -> None:
     st.markdown('<div class="v-eyebrow">Matrix Lab</div>', unsafe_allow_html=True)
     st.title("Geometric Transformations")
-    st.caption(
-        "Upload an image, pick a single or chained 3×3 matrix transformation, and inspect live basis vectors and coordinates."
-    )
+    st.caption("Upload gambar atau pakai demo, lalu cek matriks 3×3, basis vektor, dan perbandingan.")
 
     with st.container(border=True):
         c1, c2, c3 = st.columns(3, gap="medium")
         with c1:
             st.markdown("**1. Image**")
-            uploaded = st.file_uploader("Upload a PNG, JPG or JPEG image", type=["png", "jpg", "jpeg"])
+            uploaded = st.file_uploader("Upload PNG/JPG/JPEG", type=["png", "jpg", "jpeg"])
             if not uploaded:
-                st.caption("No file uploaded yet, so the demonstration image is used.")
-                st.image(_demo_image(), caption="Demo image preview", use_container_width=True)
+                st.image(_demo_image(), caption="Demo image", use_container_width=True)
         with c2:
-            st.markdown("**2. Transformation**")
-            kind = st.selectbox("Choose transformation", FIVE_TRANSFORMS, key="geo_kind")
-            chain_mode = st.toggle("Chained mode (Rot → Scale → Trans)", value=False, key="geo_chain")
-            show_basis = st.toggle("Show basis vectors (î, ĵ)", value=True, key="geo_basis")
-            st.button("Reset all", key="btn_reset_geo", on_click=_reset_geo_params)
+            st.markdown("**2. Mode**")
+            kind = st.selectbox("Transformation", FIVE_TRANSFORMS, key="geo_kind")
+            chain_mode = st.toggle("Chained (Rot → Scale → Trans)", value=False, key="geo_chain")
+            show_basis = st.toggle("Show basis (î, ĵ)", value=True, key="geo_basis")
+            st.button("Reset parameters", key="btn_reset_geo", use_container_width=True, on_click=_reset_geo_params)
         with c3:
             st.markdown("**3. Parameters**")
             angle = st.session_state.get("geo_angle", 30.0)
@@ -1108,32 +836,31 @@ def _render_transform_page() -> None:
             shear = st.session_state.get("geo_shear", 0.2)
             tx = st.session_state.get("geo_tx", 25)
             ty = st.session_state.get("geo_ty", 15)
-
             if chain_mode:
-                angle = st.slider("Rotation angle (degrees)", -180.0, 180.0, value=angle, key="geo_angle")
-                scale = st.slider("Scale factor", 0.3, 2.0, value=scale, step=0.1, key="geo_scale")
+                angle = st.slider("Angle (°)", -180.0, 180.0, value=angle, key="geo_angle")
+                scale = st.slider("Scale", 0.3, 2.0, value=scale, step=0.1, key="geo_scale")
                 tx = st.slider("Translate X", -120, 120, value=tx, key="geo_tx")
                 ty = st.slider("Translate Y", -120, 120, value=ty, key="geo_ty")
             elif kind == "Rotation":
-                angle = st.slider("Rotation angle (degrees)", -180.0, 180.0, value=angle, key="geo_angle")
+                angle = st.slider("Angle (°)", -180.0, 180.0, value=angle, key="geo_angle")
             elif kind == "Scaling":
-                scale = st.slider("Scale factor", 0.3, 2.0, value=scale, step=0.1, key="geo_scale")
+                scale = st.slider("Scale", 0.3, 2.0, value=scale, step=0.1, key="geo_scale")
             elif kind == "Shearing":
                 shear = st.slider("Shear X", -1.0, 1.0, value=shear, step=0.05, key="geo_shear")
             elif kind == "Translation":
                 tx = st.slider("Translate X", -120, 120, value=tx, key="geo_tx")
                 ty = st.slider("Translate Y", -120, 120, value=ty, key="geo_ty")
             else:
-                st.info("Reflection flips the image horizontally across the vertical axis.")
+                st.info("Reflection membalik gambar secara horizontal.")
 
     src = Image.open(io.BytesIO(uploaded.getvalue())).convert("RGB") if uploaded else _demo_image()
     w, h = src.size
 
     if chain_mode:
-        step1, m_rot = _apply_single_transform(src, "Rotation", angle, 1.0, 0.0, 0, 0)
-        step2, m_scl = _apply_single_transform(step1, "Scaling", 0.0, scale, 0.0, 0, 0)
-        transformed, m_trn = _apply_single_transform(step2, "Translation", 0.0, 1.0, 0.0, tx, ty)
-        mat = m_trn @ m_scl @ m_rot
+        s1, m1 = _apply_single_transform(src, "Rotation", angle, 1.0, 0.0, 0, 0)
+        s2, m2 = _apply_single_transform(s1, "Scaling", 0.0, scale, 0.0, 0, 0)
+        transformed, m3 = _apply_single_transform(s2, "Translation", 0.0, 1.0, 0.0, tx, ty)
+        mat = m3 @ m2 @ m1
         mode_label = "Chained"
     else:
         transformed, mat = _apply_single_transform(src, kind, angle, scale, shear, tx, ty)
@@ -1146,11 +873,9 @@ def _render_transform_page() -> None:
         theta = math.radians(angle)
         c, s = math.cos(theta), math.sin(theta)
         rot2 = np.array([[c, -s], [s, c]])
-
         if chain_mode:
             t_corners = (corners @ rot2.T) * scale + np.array([tx, ty])
-            i_vec = (rot2 @ np.array([1.0, 0.0])) * scale
-            j_vec = (rot2 @ np.array([0.0, 1.0])) * scale
+            i_vec, j_vec = (rot2 @ np.array([1.0, 0.0])) * scale, (rot2 @ np.array([0.0, 1.0])) * scale
         elif kind == "Rotation":
             t_corners = corners @ rot2.T
             i_vec, j_vec = rot2 @ np.array([1.0, 0.0]), rot2 @ np.array([0.0, 1.0])
@@ -1167,85 +892,32 @@ def _render_transform_page() -> None:
             t_corners = corners + np.array([tx, ty])
             i_vec, j_vec = np.array([1.0, 0.0]), np.array([0.0, 1.0])
 
-        fig, ax = plt.subplots(figsize=(9.5, 4.3))
+        fig, ax = plt.subplots(figsize=(9.2, 4.1))
         fig.patch.set_facecolor("#fffdf9")
         ax.set_facecolor("#faf7f2")
-        poly_orig = np.vstack([corners, corners[0]])
-        poly_new = np.vstack([t_corners, t_corners[0]])
-        ax.plot(poly_orig[:, 0], poly_orig[:, 1], "--o", color="#141c24", label="Original frame")
-        ax.fill(poly_new[:, 0], poly_new[:, 1], alpha=0.16, color="#c2410c")
-        ax.plot(poly_new[:, 0], poly_new[:, 1], "-o", color="#c2410c", label="Transformed frame")
-
+        ax.plot(np.vstack([corners, corners[0]])[:, 0], np.vstack([corners, corners[0]])[:, 1], "--o", color="#141c24", label="Original")
+        ax.fill(t_corners[:, 0], t_corners[:, 1], alpha=0.16, color="#c2410c")
+        ax.plot(np.vstack([t_corners, t_corners[0]])[:, 0], np.vstack([t_corners, t_corners[0]])[:, 1], "-o", color="#c2410c", label="Transformed")
         if show_basis:
-            basis_scale = min(hw, hh) * 0.45
-            ax.quiver(0, 0, i_vec[0] * basis_scale, i_vec[1] * basis_scale, angles="xy", scale_units="xy", scale=1, color="#dc2626", width=0.008)
-            ax.text(i_vec[0] * basis_scale, i_vec[1] * basis_scale, " î", color="#dc2626", fontweight="bold")
-            ax.quiver(0, 0, j_vec[0] * basis_scale, j_vec[1] * basis_scale, angles="xy", scale_units="xy", scale=1, color="#1f4e46", width=0.008)
-            ax.text(j_vec[0] * basis_scale, j_vec[1] * basis_scale, " ĵ", color="#1f4e46", fontweight="bold")
-
+            bs = min(hw, hh) * 0.45
+            ax.quiver(0, 0, i_vec[0] * bs, i_vec[1] * bs, angles="xy", scale_units="xy", scale=1, color="#dc2626", width=0.008)
+            ax.quiver(0, 0, j_vec[0] * bs, j_vec[1] * bs, angles="xy", scale_units="xy", scale=1, color="#1f4e46", width=0.008)
         ax.axhline(0, color="#94a3b8", linewidth=1)
         ax.axvline(0, color="#94a3b8", linewidth=1)
         ax.grid(True, linestyle="--", alpha=0.35)
-        ax.set_xlabel("x (px, origin at image centre)")
-        ax.set_ylabel("y (px, up)")
         ax.legend(loc="best")
         st.pyplot(fig, use_container_width=True)
         plt.close(fig)
 
     with st.container(border=True):
-        p_col, m_col = st.columns([1, 1.8], gap="medium")
-        with p_col:
-            st.markdown('<h3 class="v-section-title">Parameters</h3>', unsafe_allow_html=True)
-            if chain_mode:
-                param_label, param_val = "Chain", f"{angle:g}°, {scale:g}×, ({tx},{ty})"
-            elif kind == "Rotation":
-                param_label, param_val = "Rotation angle θ", f"{angle:g}°"
-            elif kind == "Scaling":
-                param_label, param_val = "Scale factor", f"{scale:g}×"
-            elif kind == "Shearing":
-                param_label, param_val = "Shear X", f"{shear:g}"
-            elif kind == "Translation":
-                param_label, param_val = "Translation (Tx, Ty)", f"({tx}, {ty})"
-            else:
-                param_label, param_val = "Reflection", "Horizontal"
-            st.markdown(
-                f'<table class="v-param-table"><tr><th>Parameter</th><th>Value</th></tr>'
-                f'<tr><td>{param_label}</td><td>{param_val}</td></tr></table>',
-                unsafe_allow_html=True,
-            )
-        with m_col:
-            st.markdown('<h3 class="v-section-title">Transformation matrix</h3>', unsafe_allow_html=True)
-            label_m = "M_{\\text{total}}" if chain_mode else "M_{\\text{homog.}}"
-            st.latex(
-                f"{label_m} = \\begin{{pmatrix}} "
-                f"{mat[0,0]:.3f} & {mat[0,1]:.3f} & {mat[0,2]:.1f} \\\\ "
-                f"{mat[1,0]:.3f} & {mat[1,1]:.3f} & {mat[1,2]:.1f} \\\\ "
-                f"0 & 0 & 1 \\end{{pmatrix}}"
-            )
-            st.latex(r"\begin{pmatrix} x' \\ y' \\ 1 \end{pmatrix} = M \begin{pmatrix} x \\ y \\ 1 \end{pmatrix}")
-
-    bot_l, bot_r = st.columns([1.15, 1], gap="medium")
-    with bot_l:
-        with st.container(border=True):
-            st.markdown('<h3 class="v-section-title">Corner coordinates</h3>', unsafe_allow_html=True)
-            labels = ["Bottom-left", "Bottom-right", "Top-right", "Top-left"]
-            rows = [
-                {
-                    "Corner": labels[i],
-                    "Original (x, y)": f"({corners[i,0]:.0f}, {corners[i,1]:.0f})",
-                    "Transformed (x', y')": f"({t_corners[i,0]:.2f}, {t_corners[i,1]:.2f})",
-                }
-                for i in range(4)
-            ]
-            st.dataframe(rows, use_container_width=True, hide_index=True)
-    with bot_r:
-        st.markdown(
-            '<div class="v-note-box"><strong>Why homogeneous coordinates?</strong><br><br>'
-            "Rotation, scaling, reflection and shearing are <em>linear</em>: a 2×2 matrix maps (x, y) to (x', y') "
-            "and always keeps the origin fixed. Translation moves the origin, so no 2×2 matrix can represent it. "
-            "Writing each point as (x, y, 1) lets a 3×3 matrix do it, with Tx and Ty in the last column. "
-            "This app uses 3×3 matrices so single and chained transforms multiply cleanly.</div>",
-            unsafe_allow_html=True,
+        st.subheader("Matrix & Coordinates")
+        label_m = "M_{\\text{total}}" if chain_mode else "M_{\\text{homog.}}"
+        st.latex(f"{label_m} = \\begin{{pmatrix}} {mat[0,0]:.3f} & {mat[0,1]:.3f} & {mat[0,2]:.1f} \\\\ {mat[1,0]:.3f} & {mat[1,1]:.3f} & {mat[1,2]:.1f} \\\\ 0 & 0 & 1 \\end{{pmatrix}}")
+        labels = ["Bottom-left", "Bottom-right", "Top-right", "Top-left"]
+        st.dataframe(
+            [{"Corner": labels[i], "Original": f"({corners[i,0]:.0f}, {corners[i,1]:.0f})", "Transformed": f"({t_corners[i,0]:.1f}, {t_corners[i,1]:.1f})"} for i in range(4)],
+            use_container_width=True,
+            hide_index=True,
         )
 
     p1, p2 = st.columns(2, gap="medium")
@@ -1257,95 +929,53 @@ def _render_transform_page() -> None:
         with st.container(border=True):
             st.markdown("**Transformed**")
             st.image(transformed, use_container_width=True)
-            d1, d2 = st.columns(2)
-            d1.download_button(
-                "Download PNG",
-                data=_img_to_png_bytes(transformed),
-                file_name=f"transformed_{mode_label.lower()}.png",
-                mime="image/png",
-                use_container_width=True,
+            report = "\n".join(
+                [f"# {mode_label}", *[f"{labels[i]}: ({t_corners[i,0]:.2f}, {t_corners[i,1]:.2f})" for i in range(4)]]
             )
-            d2.download_button(
-                "Export report (.md)",
-                data=_build_transform_report(mode_label, mat, corners, t_corners).encode("utf-8"),
-                file_name=f"transform_{mode_label.lower()}.md",
-                mime="text/markdown",
-                use_container_width=True,
-            )
+            st.download_button("Download PNG", data=_img_to_png_bytes(transformed), file_name=f"transformed_{mode_label.lower()}.png", mime="image/png", use_container_width=True)
+            st.download_button("Export report (.md)", data=report.encode("utf-8"), file_name=f"transform_{mode_label.lower()}.md", mime="text/markdown", use_container_width=True)
 
     with st.container(border=True):
         st.subheader("Before–After Comparison")
-        comp_mode = st.radio(
-            "Comparison view",
-            ["Blend overlay", "Absolute diff"],
-            horizontal=True,
-            key="geo_comp_mode",
-        )
+        comp_mode = st.radio("Comparison view", ["Blend overlay", "Absolute diff"], horizontal=True, key="geo_comp_mode")
         src_resized = src.resize(transformed.size, Image.Resampling.BILINEAR)
         if comp_mode == "Blend overlay":
-            alpha = st.slider("Overlay opacity (Transformed)", 0.0, 1.0, value=0.5, step=0.05, key="geo_alpha")
+            alpha = st.slider("Overlay opacity", 0.0, 1.0, value=0.5, step=0.05, key="geo_alpha")
             comp_img = Image.blend(src_resized, transformed, alpha=alpha)
         else:
             comp_img = ImageChops.difference(src_resized, transformed)
         st.image(comp_img, use_container_width=True)
 
-    with st.expander("Notes & assumptions"):
-        st.write(
-            "Coordinate-plane corners use the image centre as the origin in pixels. "
-            "Uploaded images are converted to RGB; very large images may be slower to transform in the browser."
-        )
-
 
 def main() -> None:
-    _inject_vectoria_theme()
+    _inject_theme()
 
     if "vectoria_target_page" in st.session_state:
         st.session_state["vectoria_nav"] = st.session_state.pop("vectoria_target_page")
-
     if "vectoria_nav" not in st.session_state:
         st.session_state["vectoria_nav"] = PAGES[0]
 
     with st.sidebar:
         logo_path = _resolve_logo_path()
         if logo_path is not None:
-            logo_bytes = logo_path.read_bytes()
-            import base64
             mime = "image/png" if logo_path.suffix.lower() == ".png" else "image/jpeg"
-            b64 = base64.b64encode(logo_bytes).decode("ascii")
+            b64 = base64.b64encode(logo_path.read_bytes()).decode("ascii")
             st.markdown(
-                f"""
-                <div class="v-brand-row">
-                    <img class="v-brand-logo" src="data:{mime};base64,{b64}" alt="Logo" />
-                    <div>
-                        <div class="v-brand-title">Team {TEAM_NAME}</div>
-                        <div class="v-brand-sub">{INSTITUTION_NAME}</div>
-                    </div>
-                </div>
-                """,
+                f'<div class="v-brand-row"><img class="v-brand-logo" src="data:{mime};base64,{b64}" alt="Logo" />'
+                f'<div><div class="v-brand-title">Team {TEAM_NAME}</div><div class="v-brand-sub">{INSTITUTION_NAME}</div></div></div>',
                 unsafe_allow_html=True,
             )
-        else:
-            st.markdown(f"## Team {TEAM_NAME}")
-            st.caption("An Interactive Linear Algebra Laboratory")
-
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
-        st.toggle("Sound effects", value=False, key="sound_effects")
-
         st.markdown("**Presenter Demos**")
         st.button("Demo: Orthogonal Dot", use_container_width=True, key="demo_ortho", on_click=_apply_presenter_demo, args=("ortho",))
         st.button("Demo: 3D Cross Product", use_container_width=True, key="demo_cross", on_click=_apply_presenter_demo, args=("cross3d",))
         st.button("Demo: Chained 45° + 1.2×", use_container_width=True, key="demo_chain", on_click=_apply_presenter_demo, args=("chain",))
-
         st.markdown(
-            f"""
-            <div class="v-sidebar-card">
-                <div class="v-sidebar-meta">Explore vectors. Understand transformations.</div>
-                <div class="v-sidebar-meta"><strong>Team:</strong> {TEAM_NAME} · Leader: Noviyanti</div>
-                <div class="v-sidebar-meta"><strong>Lecturer:</strong> {LECTURER_NAME}</div>
-            </div>
-            """,
+            f'<div class="v-sidebar-card"><strong>Team:</strong> {TEAM_NAME} · Leader: Noviyanti<br><strong>Lecturer:</strong> {LECTURER_NAME}</div>',
             unsafe_allow_html=True,
         )
+
+    _render_mobile_quick_bar(page)
 
     if page == "Home":
         _render_home_page()
