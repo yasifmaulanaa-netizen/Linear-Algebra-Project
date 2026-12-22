@@ -25,6 +25,10 @@ LOGO_CANDIDATES = [
     "assets/presuniv_logo.jpg",
     "assets/presuniv_logo.jpeg",
     "assets/president_university.png",
+    "presuniv_logo.png",
+    "presuniv_logo.jpg",
+    "assetsteam/presuniv_logo.png",
+    "assetsteam/presuniv_logo.jpg",
 ]
 
 TEAM_MEMBERS = [
@@ -33,21 +37,21 @@ TEAM_MEMBERS = [
         "role": "Team Leader",
         "batch": "Batch 2025",
         "major": "Industrial Engineering",
-        "photo": "assets/team/noviyanti.jpg",
+        "photo": "assetsteam/assetsteamnoviyanti.jpg",
     },
     {
         "name": "Halim",
         "role": "Team Member",
         "batch": "Batch 2025",
         "major": "Industrial Engineering",
-        "photo": "assets/team/halim.jpg",
+        "photo": "assetsteam/assetsteamhalim.jpg",
     },
     {
         "name": "Yasif Maulana Nasrullah",
         "role": "Team Member",
         "batch": "Batch 2025",
         "major": "Industrial Engineering",
-        "photo": "assets/team/yasif.jpg",
+        "photo": "assetsteam/assetsteamyasif.jpg",
     },
 ]
 
@@ -78,13 +82,21 @@ FIVE_TRANSFORMS = [
 
 
 def _resolve_image_path(rel_path: str) -> Path | None:
-    p = BASE_DIR / rel_path
-    if p.exists():
-        return p
-    for ext in (".png", ".jpg", ".jpeg", ".webp"):
-        alt = p.with_suffix(ext)
-        if alt.exists():
-            return alt
+    file_name = Path(rel_path).name
+    candidates = [
+        BASE_DIR / rel_path,
+        BASE_DIR / "assetsteam" / file_name,
+        BASE_DIR / "assets" / "team" / file_name,
+        BASE_DIR / "assets" / file_name,
+        BASE_DIR / file_name,
+    ]
+    for base in candidates:
+        if base.exists():
+            return base
+        for ext in (".png", ".jpg", ".jpeg", ".webp", ".PNG", ".JPG", ".JPEG", ".WEBP"):
+            alt = base.with_suffix(ext)
+            if alt.exists():
+                return alt
     return None
 
 
