@@ -25,10 +25,15 @@ LOGO_CANDIDATES = [
     "assets/presuniv_logo.jpg",
     "assets/presuniv_logo.jpeg",
     "assets/president_university.png",
-    "presuniv_logo.png",
-    "presuniv_logo.jpg",
     "assetsteam/presuniv_logo.png",
     "assetsteam/presuniv_logo.jpg",
+    "assetsteam/presuniv_logo.jpeg",
+    "assetsteam/logo.png",
+    "assetsteam/logo.jpg",
+    "presuniv_logo.png",
+    "presuniv_logo.jpg",
+    "logo.png",
+    "logo.jpg",
 ]
 
 TEAM_MEMBERS = [
@@ -82,21 +87,46 @@ FIVE_TRANSFORMS = [
 
 
 def _resolve_image_path(rel_path: str) -> Path | None:
-    file_name = Path(rel_path).name
-    candidates = [
-        BASE_DIR / rel_path,
-        BASE_DIR / "assetsteam" / file_name,
-        BASE_DIR / "assets" / "team" / file_name,
-        BASE_DIR / "assets" / file_name,
-        BASE_DIR / file_name,
+    rel = Path(rel_path)
+    file_name = rel.name
+    stem_lower = rel.stem.lower()
+
+    folder_names = [
+        "assetsteam",
+        "assets_team",
+        "assets/team",
+        "assets",
+        "images",
+        "img",
+        "photos",
+        "team",
     ]
+
+    candidates = [BASE_DIR / rel]
+    for folder in folder_names:
+        candidates.append(BASE_DIR / folder / file_name)
+    candidates.append(BASE_DIR / file_name)
+
     for base in candidates:
-        if base.exists():
+        if base.is_file():
             return base
         for ext in (".png", ".jpg", ".jpeg", ".webp", ".PNG", ".JPG", ".JPEG", ".WEBP"):
             alt = base.with_suffix(ext)
-            if alt.exists():
+            if alt.is_file():
                 return alt
+
+    for sub in BASE_DIR.iterdir():
+        if not sub.is_dir() or sub.name.startswith((".", "__")):
+            continue
+        for f in sub.rglob("*"):
+            if not f.is_file():
+                continue
+            if f.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+                continue
+            fname_l = f.name.lower()
+            if fname_l == file_name.lower() or stem_lower in fname_l:
+                return f
+
     return None
 
 
