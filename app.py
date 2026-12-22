@@ -1,4 +1,4 @@
- from __future__ import annotations
+from __future__ import annotations
 
 import io
 import math
@@ -792,7 +792,7 @@ def main() -> None:
         st.divider()
         st.caption("Explore vectors. Understand transformations. Visualize mathematics.")
         st.caption(f"Team: {TEAM_NAME} · Leader: Noviyanti")
-        st.caption(f"Lecturer: {LECTURER_NAME}")[cite: 8]
+        st.caption(f"Lecturer: {LECTURER_NAME}")
 
     if page == "Home":
         _render_home_page()
