@@ -153,12 +153,17 @@ def _inject_vectoria_theme() -> None:
             background: #f8fafc;
             border-right: 1px solid #e2e8f0;
         }
+        section[data-testid="stSidebar"] .stMarkdown,
+        section[data-testid="stSidebar"] .stCaption {
+            font-weight: 700 !important;
+            color: #0f172a !important;
+        }
         section[data-testid="stSidebar"] .stRadio label {
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 12px;
             padding: 10px 14px;
-            font-weight: 600;
+            font-weight: 700;
             color: #0f172a;
             margin-bottom: 6px;
         }
@@ -166,6 +171,13 @@ def _inject_vectoria_theme() -> None:
             background: #162238;
             border-color: #162238;
             color: #ffffff;
+        }
+        .v-sidebar-meta {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #334155;
+            line-height: 1.5;
+            margin-bottom: 4px;
         }
         .v-eyebrow {
             font-size: 12px;
@@ -363,6 +375,18 @@ def _demo_image() -> Image.Image:
     draw.polygon([(290, 280), (370, 95), (450, 280)], fill="#7c5dfa")
     draw.line([(65, 270), (455, 95)], fill="#ea580c", width=8)
     return img
+
+
+def _img_to_png_bytes(img: Image.Image) -> bytes:
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _fig_to_png_bytes(fig: plt.Figure) -> bytes:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="PNG", dpi=180, bbox_inches="tight")
+    return buf.getvalue()
 
 
 def _render_chips(items: list[str]) -> None:
@@ -575,6 +599,25 @@ def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: floa
             st.write("Component of A lying along the direction of B.")
 
 
+def _apply_vector_preset(preset: str) -> None:
+    dim = st.session_state.get("vec_dim", "2D")
+    if preset == "Orthogonal":
+        st.session_state["ax"], st.session_state["ay"] = 3.0, 0.0
+        st.session_state["bx"], st.session_state["by"] = 0.0, 4.0
+        if dim == "3D":
+            st.session_state["az"], st.session_state["bz"] = 0.0, 0.0
+    elif preset == "Parallel":
+        st.session_state["ax"], st.session_state["ay"] = 2.0, 3.0
+        st.session_state["bx"], st.session_state["by"] = 4.0, 6.0
+        if dim == "3D":
+            st.session_state["az"], st.session_state["bz"] = 1.0, 2.0
+    else:
+        st.session_state["ax"], st.session_state["ay"] = 4.0, 1.0
+        st.session_state["bx"], st.session_state["by"] = 2.0, 3.0
+        if dim == "3D":
+            st.session_state["az"], st.session_state["bz"] = 2.0, 1.0
+
+
 def _render_vector_page() -> None:
     st.markdown('<div class="v-script">See the mathematics come alive.</div>', unsafe_allow_html=True)
     st.title("Vector Operations and Visualization")
@@ -588,6 +631,11 @@ def _render_vector_page() -> None:
             st.subheader("Inputs")
             op = st.selectbox("Choose operation", EIGHT_OPS, key="vec_op")
             dim = st.radio("Dimension", ["2D", "3D"], horizontal=True, key="vec_dim")
+
+            p1, p2, p3 = st.columns(3)
+            p1.button("Orthogonal", use_container_width=True, on_click=_apply_vector_preset, args=("Orthogonal",))
+            p2.button("Parallel", use_container_width=True, on_click=_apply_vector_preset, args=("Parallel",))
+            p3.button("Acute", use_container_width=True, on_click=_apply_vector_preset, args=("Acute",))
 
             st.markdown("**Vector A**")
             a_cols = st.columns(3 if dim == "3D" else 2)
@@ -609,6 +657,19 @@ def _render_vector_page() -> None:
     with right:
         with st.container(border=True):
             st.subheader(f"{op} ({dim})")
+            result_vec = None
+            if op == "Vector Addition":
+                result_vec = a + b
+            elif op == "Vector Subtraction":
+                result_vec = a - b
+            elif op == "Scalar Multiplication":
+                result_vec = scalar * a
+            elif op == "Cross Product" and dim == "3D":
+                result_vec = np.cross(a, b)
+            elif op == "Vector Projection":
+                denom = float(np.dot(b, b))
+                result_vec = (float(np.dot(a, b)) / denom) * b if denom > 0 else a * 0
+
             if dim == "2D":
                 fig, ax_plot = plt.subplots(figsize=(6.4, 5.0))
                 ax_plot.axhline(0, color="#94a3b8", linewidth=1)
@@ -621,18 +682,9 @@ def _render_vector_page() -> None:
                 ax_plot.quiver(0, 0, b[0], b[1], angles="xy", scale_units="xy", scale=1, color="#7c5dfa", width=0.012)
                 ax_plot.text(b[0], b[1], f" B({b[0]:g}, {b[1]:g})", color="#7c5dfa", fontweight="bold")
 
-                result_vec = None
-                if op == "Vector Addition":
-                    result_vec = a + b
+                if op == "Vector Addition" and result_vec is not None:
                     ax_plot.plot([a[0], result_vec[0]], [a[1], result_vec[1]], linestyle="--", color="#7c5dfa", alpha=0.7)
                     ax_plot.plot([b[0], result_vec[0]], [b[1], result_vec[1]], linestyle="--", color="#162238", alpha=0.7)
-                elif op == "Vector Subtraction":
-                    result_vec = a - b
-                elif op == "Scalar Multiplication":
-                    result_vec = scalar * a
-                elif op == "Vector Projection":
-                    denom = float(np.dot(b, b))
-                    result_vec = (float(np.dot(a, b)) / denom) * b if denom > 0 else a * 0
 
                 if result_vec is not None:
                     ax_plot.quiver(0, 0, result_vec[0], result_vec[1], angles="xy", scale_units="xy", scale=1, color="#ea580c", width=0.014)
@@ -646,12 +698,39 @@ def _render_vector_page() -> None:
                 ax_plot.set_xlabel("x-axis")
                 ax_plot.set_ylabel("y-axis")
                 st.pyplot(fig, use_container_width=True)
+                st.download_button(
+                    "Download plot (PNG)",
+                    data=_fig_to_png_bytes(fig),
+                    file_name="vector_plot_2d.png",
+                    mime="image/png",
+                )
                 plt.close(fig)
             else:
-                st.dataframe(
-                    {"Component": ["x", "y", "z"], "Vector A": a, "Vector B": b},
-                    use_container_width=True,
+                fig = plt.figure(figsize=(6.4, 5.0))
+                ax3 = fig.add_subplot(111, projection="3d")
+                ax3.quiver(0, 0, 0, a[0], a[1], a[2], color="#162238", linewidth=2.2)
+                ax3.text(a[0], a[1], a[2], " A", color="#162238", fontweight="bold")
+                ax3.quiver(0, 0, 0, b[0], b[1], b[2], color="#7c5dfa", linewidth=2.2)
+                ax3.text(b[0], b[1], b[2], " B", color="#7c5dfa", fontweight="bold")
+                if result_vec is not None:
+                    ax3.quiver(0, 0, 0, result_vec[0], result_vec[1], result_vec[2], color="#ea580c", linewidth=2.5)
+                    ax3.text(result_vec[0], result_vec[1], result_vec[2], " Result", color="#ea580c", fontweight="bold")
+                pts = [a, b] + ([result_vec] if result_vec is not None else [])
+                lim = max(4.0, float(np.max(np.abs(np.vstack(pts)))) + 1.0)
+                ax3.set_xlim(-lim, lim)
+                ax3.set_ylim(-lim, lim)
+                ax3.set_zlim(-lim, lim)
+                ax3.set_xlabel("X")
+                ax3.set_ylabel("Y")
+                ax3.set_zlabel("Z")
+                st.pyplot(fig, use_container_width=True)
+                st.download_button(
+                    "Download plot (PNG)",
+                    data=_fig_to_png_bytes(fig),
+                    file_name="vector_plot_3d.png",
+                    mime="image/png",
                 )
+                plt.close(fig)
 
     _render_calculation_breakdown(op, a, b, scalar)
 
@@ -666,9 +745,10 @@ def _apply_transform(img: Image.Image, kind: str, angle_deg: float, scale: float
         out = img.rotate(-angle_deg, resample=Image.Resampling.BILINEAR, expand=False, fillcolor=(248, 250, 252))
     elif kind == "Scaling":
         matrix = np.array([[scale, 0.0, 0.0], [0.0, scale, 0.0], [0.0, 0.0, 1.0]])
-        resized = img.resize((max(1, int(w * scale)), max(1, int(h * scale))), Image.Resampling.BILINEAR)
+        nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+        resized = img.resize((nw, nh), Image.Resampling.BILINEAR)
         out = Image.new("RGB", (w, h), (248, 250, 252))
-        out.paste(resized, (0, 0))
+        out.paste(resized, ((w - nw) // 2, (h - nh) // 2))
     elif kind == "Reflection":
         matrix = np.array([[-1.0, 0.0, float(w)], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
         out = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -702,18 +782,32 @@ def _render_transform_page() -> None:
         with c1:
             st.markdown("**1. Image**")
             uploaded = st.file_uploader("Upload a PNG, JPG or JPEG image", type=["png", "jpg", "jpeg"])
-            st.caption("No file uploaded yet, so the demonstration image is used.")
+            if not uploaded:
+                st.caption("No file uploaded yet, so the demonstration image is used.")
+                st.image(_demo_image(), caption="Demo image preview", use_container_width=True)
         with c2:
             st.markdown("**2. Transformation**")
             kind = st.selectbox("Choose transformation", FIVE_TRANSFORMS, key="geo_kind")
             st.button("Reset all", key="btn_reset_geo", on_click=_reset_geo_params)
         with c3:
             st.markdown("**3. Parameters**")
-            angle = st.slider("Rotation angle (degrees)", -180.0, 180.0, value=30.0, key="geo_angle")
-            scale = st.slider("Scale factor", 0.3, 2.0, value=1.0, step=0.1, key="geo_scale")
-            shear = st.slider("Shear X", -1.0, 1.0, value=0.2, step=0.05, key="geo_shear")
-            tx = st.slider("Translate X", -120, 120, value=25, key="geo_tx")
-            ty = st.slider("Translate Y", -120, 120, value=15, key="geo_ty")
+            angle = st.session_state.get("geo_angle", 30.0)
+            scale = st.session_state.get("geo_scale", 1.0)
+            shear = st.session_state.get("geo_shear", 0.2)
+            tx = st.session_state.get("geo_tx", 25)
+            ty = st.session_state.get("geo_ty", 15)
+
+            if kind == "Rotation":
+                angle = st.slider("Rotation angle (degrees)", -180.0, 180.0, value=angle, key="geo_angle")
+            elif kind == "Scaling":
+                scale = st.slider("Scale factor", 0.3, 2.0, value=scale, step=0.1, key="geo_scale")
+            elif kind == "Shearing":
+                shear = st.slider("Shear X", -1.0, 1.0, value=shear, step=0.05, key="geo_shear")
+            elif kind == "Translation":
+                tx = st.slider("Translate X", -120, 120, value=tx, key="geo_tx")
+                ty = st.slider("Translate Y", -120, 120, value=ty, key="geo_ty")
+            else:
+                st.info("Reflection flips the image horizontally across the vertical axis.")
 
     src = Image.open(io.BytesIO(uploaded.getvalue())).convert("RGB") if uploaded else _demo_image()
     transformed, mat = _apply_transform(src, kind, angle, scale, shear, tx, ty)
@@ -756,8 +850,16 @@ def _render_transform_page() -> None:
         p_col, m_col = st.columns([1, 1.8], gap="large")
         with p_col:
             st.markdown('<div class="v-section-title">Parameters</div>', unsafe_allow_html=True)
-            param_label = "Rotation angle θ" if kind == "Rotation" else kind
-            param_val = f"{angle:g}°" if kind == "Rotation" else f"{scale:g}×"
+            if kind == "Rotation":
+                param_label, param_val = "Rotation angle θ", f"{angle:g}°"
+            elif kind == "Scaling":
+                param_label, param_val = "Scale factor", f"{scale:g}×"
+            elif kind == "Shearing":
+                param_label, param_val = "Shear X", f"{shear:g}"
+            elif kind == "Translation":
+                param_label, param_val = "Translation (Tx, Ty)", f"({tx}, {ty})"
+            else:
+                param_label, param_val = "Reflection", "Horizontal"
             st.markdown(
                 f'<table class="v-param-table"><tr><th>Parameter</th><th>Value</th></tr>'
                 f'<tr><td>{param_label}</td><td>{param_val}</td></tr></table>',
@@ -806,6 +908,18 @@ def _render_transform_page() -> None:
         with st.container(border=True):
             st.markdown("**Transformed**")
             st.image(transformed, use_container_width=True)
+            st.download_button(
+                "Download transformed image (PNG)",
+                data=_img_to_png_bytes(transformed),
+                file_name=f"transformed_{kind.lower()}.png",
+                mime="image/png",
+            )
+
+    with st.expander("Notes & assumptions"):
+        st.write(
+            "Coordinate-plane corners use the image centre as the origin in pixels. "
+            "Uploaded images are converted to RGB; very large images may be slower to transform in the browser."
+        )
 
 
 def main() -> None:
@@ -832,9 +946,9 @@ def main() -> None:
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
         st.toggle("Sound effects", value=False, key="sound_effects")
         st.divider()
-        st.caption("Explore vectors. Understand transformations. Visualize mathematics.")
-        st.caption(f"Team: {TEAM_NAME} · Leader: Noviyanti")
-        st.caption(f"Lecturer: {LECTURER_NAME}")
+        st.markdown('<div class="v-sidebar-meta">Explore vectors. Understand transformations. Visualize mathematics.</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="v-sidebar-meta">Team: {TEAM_NAME} · Leader: Noviyanti</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="v-sidebar-meta">Lecturer: {LECTURER_NAME}</div>', unsafe_allow_html=True)
 
     if page == "Home":
         _render_home_page()
