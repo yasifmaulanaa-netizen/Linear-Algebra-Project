@@ -163,8 +163,8 @@ def _inject_vectoria_theme() -> None:
         .stApp {
             background-color: var(--paper);
             background-image:
-                linear-gradient(to right, rgba(20, 28, 36, 0.035) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(20, 28, 36, 0.035) 1px, transparent 1px);
+                linear-gradient(to right, rgba(20, 28, 36, 0.032) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(20, 28, 36, 0.032) 1px, transparent 1px);
             background-size: 36px 36px;
             color: var(--ink);
             font-family: 'Instrument Sans', sans-serif;
@@ -175,6 +175,7 @@ def _inject_vectoria_theme() -> None:
             padding-bottom: 3rem;
         }
 
+        /* Sidebar */
         section[data-testid="stSidebar"] {
             background: #f3ede3;
             border-right: 1px solid var(--line);
@@ -184,10 +185,15 @@ def _inject_vectoria_theme() -> None:
             font-weight: 700 !important;
             color: var(--ink) !important;
         }
+        /* Hilangkan kotak label 'Navigation' yang nyangkut */
+        section[data-testid="stSidebar"] .stRadio > label,
+        section[data-testid="stSidebar"] .stRadio label[data-testid="stWidgetLabel"] {
+            display: none !important;
+        }
         section[data-testid="stSidebar"] .stRadio > div {
             width: 100%;
         }
-        section[data-testid="stSidebar"] .stRadio label {
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label {
             display: flex;
             align-items: center;
             width: 100%;
@@ -201,11 +207,11 @@ def _inject_vectoria_theme() -> None:
             margin-bottom: 6px;
             transition: border-color 0.15s ease, transform 0.15s ease;
         }
-        section[data-testid="stSidebar"] .stRadio label:hover {
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:hover {
             border-color: var(--accent);
             transform: translateX(2px);
         }
-        section[data-testid="stSidebar"] .stRadio label:has(input:checked) {
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) {
             background: var(--ink);
             border-color: var(--ink);
             color: #fffdf9;
@@ -216,7 +222,7 @@ def _inject_vectoria_theme() -> None:
             border: 1px solid var(--line);
             border-radius: 14px;
             padding: 12px 14px;
-            margin-top: 8px;
+            margin-top: 10px;
         }
         .v-sidebar-meta {
             font-size: 0.84rem;
@@ -229,6 +235,7 @@ def _inject_vectoria_theme() -> None:
             color: var(--ink);
         }
 
+        /* Hero */
         .v-hero-band {
             background: var(--surface);
             border: 1px solid var(--line);
@@ -410,12 +417,13 @@ def _inject_vectoria_theme() -> None:
             border-color: #cbbda8 !important;
         }
 
+        /* CTA utama */
         div.stButton > button {
             background: var(--ink);
             color: #fffdf9;
             border: 1px solid var(--ink);
             border-radius: 11px;
-            padding: 0.58rem 0.95rem;
+            padding: 0.56rem 0.95rem;
             font-weight: 600;
             transition: all 0.15s ease;
         }
@@ -425,19 +433,34 @@ def _inject_vectoria_theme() -> None:
             color: #fffdf9;
         }
 
-        .v-chip-scope div.stButton > button {
-            background: var(--surface);
-            color: var(--ink);
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            padding: 0.44rem 0.85rem;
-            font-size: 0.86rem;
-            font-weight: 600;
+        /* Chips: target langsung tombol di dalam stButton dengan key prefix chip_ */
+        div[class*="st-key-chip_"] button {
+            background: var(--surface) !important;
+            color: var(--ink) !important;
+            border: 1px solid var(--line) !important;
+            border-radius: 999px !important;
+            padding: 0.42rem 0.85rem !important;
+            font-size: 0.85rem !important;
+            font-weight: 600 !important;
         }
-        .v-chip-scope div.stButton > button:hover {
-            background: var(--accent-soft);
-            color: var(--accent);
-            border-color: var(--accent);
+        div[class*="st-key-chip_"] button:hover {
+            background: var(--accent-soft) !important;
+            color: var(--accent) !important;
+            border-color: var(--accent) !important;
+        }
+
+        /* Tombol presenter demo di sidebar */
+        section[data-testid="stSidebar"] div[class*="st-key-demo_"] button {
+            background: var(--surface) !important;
+            color: var(--ink) !important;
+            border: 1px solid var(--line) !important;
+            border-radius: 10px !important;
+            text-align: left !important;
+        }
+        section[data-testid="stSidebar"] div[class*="st-key-demo_"] button:hover {
+            background: var(--accent-soft) !important;
+            color: var(--accent) !important;
+            border-color: var(--accent) !important;
         }
         </style>
         """,
@@ -545,7 +568,6 @@ def _apply_presenter_demo(demo_key: str) -> None:
 
 
 def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
-    st.markdown('<div class="v-chip-scope">', unsafe_allow_html=True)
     cols = st.columns(4 if len(items) >= 8 else 5, gap="small")
     for idx, item in enumerate(items):
         with cols[idx % len(cols)]:
@@ -557,7 +579,6 @@ def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
                 on_click=cb,
                 args=(item,),
             )
-    st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _render_home_page() -> None:
@@ -677,7 +698,7 @@ def _build_vector_report(op: str, a: np.ndarray, b: np.ndarray, k: float) -> str
     norm_b = float(np.linalg.norm(b))
     dot_ab = float(np.dot(a, b))
     lines = [
-        f"# VECTORIA — {op}",
+        f"# Team {TEAM_NAME} — {op}",
         f"Team: {TEAM_NAME} | Institution: {INSTITUTION_NAME} | Lecturer: {LECTURER_NAME}",
         f"Vector A: {a.tolist()} (||A|| = {norm_a:.4f})",
         f"Vector B: {b.tolist()} (||B|| = {norm_b:.4f})",
@@ -814,7 +835,7 @@ def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: floa
         st.download_button(
             "Export calculation summary (.md)",
             data=_build_vector_report(op, a, b, k).encode("utf-8"),
-            file_name="vectoria_calculation_summary.md",
+            file_name="nyhix_calculation_summary.md",
             mime="text/markdown",
         )
 
@@ -1007,7 +1028,7 @@ def _build_transform_report(mode_label: str, mat: np.ndarray, corners: np.ndarra
     )
     mat_txt = "\n".join("  " + " ".join(f"{v:8.3f}" for v in r) for r in mat)
     return (
-        f"# VECTORIA — Geometric Transformation ({mode_label})\n"
+        f"# Team {TEAM_NAME} — Geometric Transformation ({mode_label})\n"
         f"Team: {TEAM_NAME} | Institution: {INSTITUTION_NAME} | Lecturer: {LECTURER_NAME}\n\n"
         f"Matrix:\n{mat_txt}\n\n"
         f"Corner Coordinates:\n{rows}\n"
