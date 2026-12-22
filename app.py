@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 import streamlit as st
 
 st.set_page_config(
-    page_title="VECTORIA — Linear Algebra Laboratory",
+    page_title="Team NYHIX — Linear Algebra Laboratory",
     page_icon="📐",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -376,7 +376,7 @@ def _go_to_page(target_page: str) -> None:
 
 
 def _render_home_page() -> None:
-    st.markdown(f'<div class="v-eyebrow">VECTORIA · {INSTITUTION_NAME}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="v-eyebrow">Team {TEAM_NAME} · {INSTITUTION_NAME}</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="v-hero-title">Linear Algebra, Visualized.</h1>', unsafe_allow_html=True)
     st.markdown(
         '<div class="v-hero-sub">An interactive laboratory for exploring vector operations and geometric transformations.</div>',
@@ -793,7 +793,7 @@ def _render_transform_page() -> None:
             "Rotation, scaling, reflection and shearing are <em>linear</em>: a 2×2 matrix maps (x, y) to (x', y') "
             "and always keeps the origin fixed. Translation moves the origin, so no 2×2 matrix can represent it. "
             "Writing each point as (x, y, 1) lets a 3×3 matrix do it, with Tx and Ty in the last column. "
-            "VECTORIA uses 3×3 matrices for every transformation, so they all apply (and combine) the same way.</div>",
+            "This app uses 3×3 matrices for every transformation, so they all apply (and combine) the same way.</div>",
             unsafe_allow_html=True,
         )
 
@@ -824,10 +824,10 @@ def main() -> None:
             with l_col:
                 st.image(str(logo_path), use_container_width=True)
             with t_col:
-                st.markdown("## VECTORIA")
+                st.markdown(f"## Team {TEAM_NAME}")
                 st.caption(INSTITUTION_NAME)
         else:
-            st.markdown("## VECTORIA")
+            st.markdown(f"## Team {TEAM_NAME}")
             st.caption("An Interactive Linear Algebra Laboratory")
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
         st.toggle("Sound effects", value=False, key="sound_effects")
