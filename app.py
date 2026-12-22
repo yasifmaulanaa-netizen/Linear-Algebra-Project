@@ -147,188 +147,228 @@ def _inject_vectoria_theme() -> None:
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+        :root {
+            --paper: #faf7f2;
+            --surface: #fffdf9;
+            --ink: #141c24;
+            --muted: #5c6670;
+            --line: #e4ddd2;
+            --accent: #c2410c;
+            --accent-soft: #fff1eb;
+            --moss: #1f4e46;
+        }
 
         .stApp {
-            background-color: #f8fafc;
-            background-image: radial-gradient(#cbd5e1 0.85px, transparent 0.85px);
-            background-size: 22px 22px;
-            color: #0f172a;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--paper);
+            background-image:
+                linear-gradient(to right, rgba(20, 28, 36, 0.035) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(20, 28, 36, 0.035) 1px, transparent 1px);
+            background-size: 36px 36px;
+            color: var(--ink);
+            font-family: 'Instrument Sans', sans-serif;
         }
+
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 3rem;
+        }
+
         section[data-testid="stSidebar"] {
-            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
-            border-right: 1px solid #e2e8f0;
+            background: #f3ede3;
+            border-right: 1px solid var(--line);
         }
         section[data-testid="stSidebar"] .stMarkdown,
         section[data-testid="stSidebar"] .stCaption {
             font-weight: 700 !important;
-            color: #0f172a !important;
+            color: var(--ink) !important;
         }
         section[data-testid="stSidebar"] .stRadio label {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
+            background: var(--surface);
+            border: 1px solid var(--line);
             border-radius: 12px;
             padding: 10px 14px;
             font-weight: 700;
-            color: #0f172a;
+            color: var(--ink);
             margin-bottom: 6px;
-            transition: all 0.16s ease;
+            transition: border-color 0.15s ease, transform 0.15s ease;
         }
         section[data-testid="stSidebar"] .stRadio label:hover {
-            border-color: #6366f1;
+            border-color: var(--accent);
             transform: translateX(2px);
         }
         section[data-testid="stSidebar"] .stRadio label:has(input:checked) {
-            background: linear-gradient(135deg, #162238 0%, #312e81 100%);
-            border-color: #162238;
-            color: #ffffff;
+            background: var(--ink);
+            border-color: var(--ink);
+            color: #fffdf9;
+        }
+
+        .v-sidebar-card {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 12px 14px;
+            margin-top: 8px;
         }
         .v-sidebar-meta {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: #334155;
-            line-height: 1.5;
-            margin-bottom: 4px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--muted);
+            line-height: 1.55;
+            margin-bottom: 3px;
         }
-        .v-hero-card {
-            background: linear-gradient(135deg, #ffffff 0%, #eef2ff 55%, #fef3c7 180%);
-            border: 1px solid #e2e8f0;
-            border-radius: 24px;
-            padding: 34px 36px;
-            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
-            margin-bottom: 22px;
+        .v-sidebar-meta strong {
+            color: var(--ink);
+        }
+
+        .v-hero-band {
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-top: 4px solid var(--accent);
+            border-radius: 22px;
+            padding: 28px 32px;
+            box-shadow: 0 12px 30px rgba(20, 28, 36, 0.05);
+            margin-bottom: 18px;
         }
         .v-eyebrow {
             display: inline-block;
             font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.16em;
+            font-weight: 700;
+            letter-spacing: 0.15em;
             text-transform: uppercase;
-            color: #312e81;
-            background: rgba(255, 255, 255, 0.85);
-            border: 1px solid #c7d2fe;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid #fed7c3;
             border-radius: 999px;
-            padding: 5px 12px;
-            margin-bottom: 12px;
+            padding: 4px 12px;
+            margin-bottom: 10px;
         }
         .v-hero-title {
-            font-size: clamp(2.2rem, 4.2vw, 3.55rem);
-            font-weight: 800;
-            line-height: 1.05;
-            letter-spacing: -0.03em;
-            color: #0f172a;
-            margin: 0 0 12px 0;
+            font-family: 'Fraunces', Georgia, serif;
+            font-size: clamp(2.15rem, 4vw, 3.35rem);
+            font-weight: 700;
+            line-height: 1.07;
+            letter-spacing: -0.025em;
+            color: var(--ink);
+            margin: 0 0 10px 0;
         }
         .v-hero-sub {
-            font-size: 1.08rem;
-            color: #475569;
+            font-size: 1.04rem;
+            color: var(--muted);
             max-width: 700px;
-            line-height: 1.58;
-            margin-bottom: 8px;
+            line-height: 1.6;
+            margin-bottom: 18px;
         }
-        .v-script {
-            font-family: 'Caveat', cursive;
-            font-size: 1.75rem;
-            font-weight: 700;
-            color: #6d28d9;
-            margin-bottom: 4px;
-        }
-        .v-kpi-grid {
+        .v-kpi-row {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 14px;
-            margin: 8px 0 22px 0;
+            gap: 12px;
+            border-top: 1px solid var(--line);
+            padding-top: 16px;
         }
-        .v-kpi {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            padding: 16px 20px;
-            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
+        .v-kpi-item {
+            border-left: 3px solid var(--moss);
+            padding-left: 12px;
         }
         .v-kpi-num {
-            font-size: 1.65rem;
-            font-weight: 800;
-            color: #162238;
+            font-family: 'Fraunces', Georgia, serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--ink);
         }
         .v-kpi-lbl {
-            font-size: 0.88rem;
-            font-weight: 600;
-            color: #64748b;
+            font-size: 0.84rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .v-section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--line);
+            padding-bottom: 8px;
+            margin: 30px 0 14px 0;
         }
         .v-section-title {
-            font-size: 1.25rem;
-            font-weight: 800;
-            color: #0f172a;
-            border-bottom: 3px solid #6d28d9;
-            display: inline-block;
-            padding-bottom: 4px;
-            margin: 22px 0 12px 0;
+            font-family: 'Fraunces', Georgia, serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--ink);
+            margin: 0;
         }
+        .v-section-hint {
+            font-size: 0.82rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
         .v-badge {
             display: inline-block;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
-            color: #162238;
-            background: #eef2ff;
-            border: 1px solid #dbe4ff;
+            color: var(--moss);
+            background: #edf5f3;
+            border: 1px solid #cce3de;
             border-radius: 999px;
             padding: 3px 10px;
             margin-bottom: 8px;
         }
         .v-badge-leader {
             display: inline-block;
-            font-size: 12px;
-            font-weight: 800;
-            color: #991b1b;
-            background: #fef2f2;
-            border: 1px solid #fecaca;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid #fed7c3;
             border-radius: 999px;
             padding: 3px 10px;
             margin-left: 6px;
             margin-bottom: 8px;
         }
         .v-icon-box {
-            width: 46px;
-            height: 46px;
-            border-radius: 14px;
-            background: linear-gradient(135deg, #eef2ff 0%, #ddd6fe 100%);
-            color: #1e1b4b;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--accent-soft);
+            border: 1px solid #fed7c3;
+            color: var(--accent);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
-            font-weight: 800;
-            margin-bottom: 14px;
+            font-size: 19px;
+            font-weight: 700;
+            margin-bottom: 12px;
         }
         .v-step-num {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 26px;
-            height: 26px;
+            width: 25px;
+            height: 25px;
             border-radius: 999px;
-            background: #162238;
-            color: #ffffff;
+            background: var(--ink);
+            color: #fffdf9;
             font-weight: 700;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             margin-right: 8px;
         }
         .v-result-box {
-            background: #f8fafc;
-            border: 1px solid #cbd5e1;
-            border-left: 4px solid #6d28d9;
-            border-radius: 14px;
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--accent);
+            border-radius: 12px;
             padding: 14px 18px;
             margin: 8px 0 14px 0;
         }
         .v-note-box {
-            background: linear-gradient(180deg, #f5f3ff 0%, #ede9fe 100%);
-            border: 1px solid #ddd6fe;
-            border-radius: 16px;
+            background: var(--surface);
+            border: 1px solid var(--line);
+            border-left: 4px solid var(--moss);
+            border-radius: 14px;
             padding: 18px 20px;
-            color: #1e293b;
+            color: var(--ink);
             line-height: 1.62;
         }
         .v-param-table {
@@ -337,42 +377,61 @@ def _inject_vectoria_theme() -> None:
             margin-top: 8px;
         }
         .v-param-table th {
-            background: #1e293b;
-            color: #ffffff;
+            background: var(--ink);
+            color: #fffdf9;
             text-align: left;
             padding: 8px 12px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--line);
         }
         .v-param-table td {
             padding: 8px 12px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid var(--line);
             font-weight: 600;
-            background: #ffffff;
+            background: var(--surface);
         }
+
         div[data-testid="stVerticalBlockBorderWrapper"] {
-            background: rgba(255, 255, 255, 0.94);
-            border-radius: 20px !important;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.045);
-            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            background: var(--surface);
+            border-color: var(--line) !important;
+            border-radius: 18px !important;
+            box-shadow: 0 6px 20px rgba(20, 28, 36, 0.035);
+            transition: transform 0.16s ease, border-color 0.16s ease;
         }
         div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 14px 30px rgba(49, 46, 129, 0.10);
-            border-color: #c7d2fe !important;
+            transform: translateY(-2px);
+            border-color: #cbbda8 !important;
         }
+
+        /* CTA utama */
         div.stButton > button {
-            background: linear-gradient(135deg, #162238 0%, #27385c 100%);
-            color: #ffffff;
-            border: none;
-            border-radius: 12px;
-            padding: 0.62rem 1rem;
-            font-weight: 700;
-            transition: all 0.16s ease;
+            background: var(--ink);
+            color: #fffdf9;
+            border: 1px solid var(--ink);
+            border-radius: 11px;
+            padding: 0.58rem 0.95rem;
+            font-weight: 600;
+            transition: all 0.15s ease;
         }
         div.stButton > button:hover {
-            background: linear-gradient(135deg, #312e81 0%, #6d28d9 100%);
-            color: #ffffff;
-            transform: translateY(-1px);
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fffdf9;
+        }
+
+        /* Pill chips (dibedakan dari CTA utama) */
+        .v-chip-scope div.stButton > button {
+            background: var(--surface);
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 0.44rem 0.85rem;
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+        .v-chip-scope div.stButton > button:hover {
+            background: var(--accent-soft);
+            color: var(--accent);
+            border-color: var(--accent);
         }
         </style>
         """,
@@ -406,23 +465,23 @@ def _play_click_sound(enabled: bool) -> None:
 
 def _avatar_fallback(name: str, role: str, batch: str, major: str) -> Image.Image:
     initials = "".join(part[0] for part in name.split()[:2]).upper() or "N"
-    img = Image.new("RGB", (520, 440), "#162238")
+    img = Image.new("RGB", (520, 440), "#141c24")
     draw = ImageDraw.Draw(img)
-    draw.rounded_rectangle([24, 24, 496, 416], radius=24, outline="#6366f1", width=3)
-    draw.text((44, 52), f"{TEAM_NAME} · {role.upper()}", fill="#c7d2fe")
-    draw.text((44, 130), initials, fill="#ffffff")
-    draw.text((44, 270), name[:34], fill="#f8fafc")
+    draw.rounded_rectangle([24, 24, 496, 416], radius=24, outline="#c2410c", width=3)
+    draw.text((44, 52), f"{TEAM_NAME} · {role.upper()}", fill="#fed7c3")
+    draw.text((44, 130), initials, fill="#fffdf9")
+    draw.text((44, 270), name[:34], fill="#faf7f2")
     draw.text((44, 315), f"{batch} · {major}", fill="#cbd5e1")
     return img
 
 
 def _demo_image() -> Image.Image:
-    img = Image.new("RGB", (520, 360), "#f1f5f9")
+    img = Image.new("RGB", (520, 360), "#faf7f2")
     draw = ImageDraw.Draw(img)
-    draw.rectangle([36, 36, 484, 324], fill="#e2e8f0", outline="#162238", width=4)
-    draw.ellipse([110, 80, 230, 200], fill="#162238")
-    draw.polygon([(290, 280), (370, 95), (450, 280)], fill="#6d28d9")
-    draw.line([(65, 270), (455, 95)], fill="#ea580c", width=8)
+    draw.rectangle([36, 36, 484, 324], fill="#f3ede3", outline="#141c24", width=4)
+    draw.ellipse([110, 80, 230, 200], fill="#141c24")
+    draw.polygon([(290, 280), (370, 95), (450, 280)], fill="#c2410c")
+    draw.line([(65, 270), (455, 95)], fill="#1f4e46", width=8)
     return img
 
 
@@ -451,11 +510,13 @@ def _jump_to_op(op_name: str) -> None:
 
 def _jump_to_transform(kind_name: str) -> None:
     st.session_state["geo_kind"] = kind_name
+    st.session_state["geo_chain"] = False
     st.session_state["vectoria_target_page"] = "Geometric Transformations"
     _play_click_sound(st.session_state.get("sound_effects", False))
 
 
 def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
+    st.markdown('<div class="v-chip-scope">', unsafe_allow_html=True)
     cols = st.columns(4 if len(items) >= 8 else 5, gap="small")
     for idx, item in enumerate(items):
         with cols[idx % len(cols)]:
@@ -467,27 +528,21 @@ def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
                 on_click=cb,
                 args=(item,),
             )
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 def _render_home_page() -> None:
     st.markdown(
         f"""
-        <div class="v-hero-card">
+        <div class="v-hero-band">
             <div class="v-eyebrow">Team {TEAM_NAME} · {INSTITUTION_NAME}</div>
             <h1 class="v-hero-title">Linear Algebra, Visualized.</h1>
-            <div class="v-hero-sub">An interactive laboratory for exploring vector operations, basis vectors, and homogeneous geometric transformations.</div>
-            <div class="v-script">Let's explore vectors in style.</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
-        """
-        <div class="v-kpi-grid">
-            <div class="v-kpi"><div class="v-kpi-num">8 Ops</div><div class="v-kpi-lbl">2D &amp; 3D Vector Lab</div></div>
-            <div class="v-kpi"><div class="v-kpi-num">5 + Chain</div><div class="v-kpi-lbl">3×3 Matrix Transforms</div></div>
-            <div class="v-kpi"><div class="v-kpi-num">î, ĵ Live</div><div class="v-kpi-lbl">Basis Vector Tracking</div></div>
+            <div class="v-hero-sub">Editorial laboratory for 2D/3D vector operations, basis tracking, and homogeneous 3×3 geometric transformations.</div>
+            <div class="v-kpi-row">
+                <div class="v-kpi-item"><div class="v-kpi-num">8 Ops</div><div class="v-kpi-lbl">2D &amp; 3D Vector Lab</div></div>
+                <div class="v-kpi-item"><div class="v-kpi-num">5 + Chain</div><div class="v-kpi-lbl">3×3 Matrix Composition</div></div>
+                <div class="v-kpi-item"><div class="v-kpi-num">î, ĵ Live</div><div class="v-kpi-lbl">Basis Vector Frame</div></div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -499,7 +554,7 @@ def _render_home_page() -> None:
             st.markdown('<div class="v-icon-box">↗</div>', unsafe_allow_html=True)
             st.subheader("Vector Operations and Visualization")
             st.write(
-                "Enter 2D or 3D vectors and explore eight operations with formulas, step-by-step numbers, presets, and downloadable plots."
+                "Explore eight operations with step-by-step LaTeX derivations, angle/orthogonality presets, and PNG plot exports."
             )
             st.button(
                 "Open vector operations",
@@ -514,7 +569,7 @@ def _render_home_page() -> None:
             st.markdown('<div class="v-icon-box">⊞</div>', unsafe_allow_html=True)
             st.subheader("Geometric Transformations")
             st.write(
-                "Upload an image and apply single or chained 3×3 matrix transformations with live basis vectors and matrix composition."
+                "Apply single or chained 3×3 matrix transforms with live basis vectors, corner tables, and image downloads."
             )
             st.button(
                 "Open transformations",
@@ -524,13 +579,22 @@ def _render_home_page() -> None:
                 args=("Geometric Transformations",),
             )
 
-    st.markdown('<div class="v-section-title">Eight vector operations (click to open)</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="v-section-head"><h2 class="v-section-title">Eight vector operations</h2><span class="v-section-hint">Click to jump</span></div>',
+        unsafe_allow_html=True,
+    )
     _render_interactive_chips(EIGHT_OPS, "chip_op", "op")
 
-    st.markdown('<div class="v-section-title">Five geometric transformations (click to open)</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="v-section-head"><h2 class="v-section-title">Five geometric transformations</h2><span class="v-section-hint">Click to jump</span></div>',
+        unsafe_allow_html=True,
+    )
     _render_interactive_chips(FIVE_TRANSFORMS, "chip_geo", "geo")
 
-    st.markdown(f'<div class="v-section-title">Team {TEAM_NAME}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="v-section-head"><h2 class="v-section-title">Team {TEAM_NAME}</h2><span class="v-section-hint">Industrial Engineering</span></div>',
+        unsafe_allow_html=True,
+    )
     cols = st.columns(len(TEAM_MEMBERS), gap="medium")
     for col, member in zip(cols, TEAM_MEMBERS):
         with col:
@@ -705,7 +769,7 @@ def _apply_vector_preset(preset: str) -> None:
 
 
 def _render_vector_page() -> None:
-    st.markdown('<div class="v-script">See the mathematics come alive.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="v-eyebrow">Vector Lab</div>', unsafe_allow_html=True)
     st.title("Vector Operations and Visualization")
     st.caption(
         "Choose an operation, enter the components, and the formula, the numerical steps and the plot all update together."
@@ -758,23 +822,25 @@ def _render_vector_page() -> None:
 
             if dim == "2D":
                 fig, ax_plot = plt.subplots(figsize=(6.4, 5.0))
+                fig.patch.set_facecolor("#fffdf9")
+                ax_plot.set_facecolor("#faf7f2")
                 ax_plot.axhline(0, color="#94a3b8", linewidth=1)
                 ax_plot.axvline(0, color="#94a3b8", linewidth=1)
                 ax_plot.grid(True, linestyle="--", alpha=0.35)
 
-                ax_plot.quiver(0, 0, a[0], a[1], angles="xy", scale_units="xy", scale=1, color="#162238", width=0.012)
-                ax_plot.text(a[0], a[1], f" A({a[0]:g}, {a[1]:g})", color="#162238", fontweight="bold")
+                ax_plot.quiver(0, 0, a[0], a[1], angles="xy", scale_units="xy", scale=1, color="#141c24", width=0.012)
+                ax_plot.text(a[0], a[1], f" A({a[0]:g}, {a[1]:g})", color="#141c24", fontweight="bold")
 
-                ax_plot.quiver(0, 0, b[0], b[1], angles="xy", scale_units="xy", scale=1, color="#6d28d9", width=0.012)
-                ax_plot.text(b[0], b[1], f" B({b[0]:g}, {b[1]:g})", color="#6d28d9", fontweight="bold")
+                ax_plot.quiver(0, 0, b[0], b[1], angles="xy", scale_units="xy", scale=1, color="#1f4e46", width=0.012)
+                ax_plot.text(b[0], b[1], f" B({b[0]:g}, {b[1]:g})", color="#1f4e46", fontweight="bold")
 
                 if op == "Vector Addition" and result_vec is not None:
-                    ax_plot.plot([a[0], result_vec[0]], [a[1], result_vec[1]], linestyle="--", color="#6d28d9", alpha=0.7)
-                    ax_plot.plot([b[0], result_vec[0]], [b[1], result_vec[1]], linestyle="--", color="#162238", alpha=0.7)
+                    ax_plot.plot([a[0], result_vec[0]], [a[1], result_vec[1]], linestyle="--", color="#1f4e46", alpha=0.7)
+                    ax_plot.plot([b[0], result_vec[0]], [b[1], result_vec[1]], linestyle="--", color="#141c24", alpha=0.7)
 
                 if result_vec is not None:
-                    ax_plot.quiver(0, 0, result_vec[0], result_vec[1], angles="xy", scale_units="xy", scale=1, color="#ea580c", width=0.014)
-                    ax_plot.text(result_vec[0], result_vec[1], f" Result({result_vec[0]:.1f}, {result_vec[1]:.1f})", color="#ea580c", fontweight="bold")
+                    ax_plot.quiver(0, 0, result_vec[0], result_vec[1], angles="xy", scale_units="xy", scale=1, color="#c2410c", width=0.014)
+                    ax_plot.text(result_vec[0], result_vec[1], f" Result({result_vec[0]:.1f}, {result_vec[1]:.1f})", color="#c2410c", fontweight="bold")
 
                 pts = [a, b] + ([result_vec] if result_vec is not None else [])
                 lim = max(5.0, float(np.max(np.abs(np.vstack(pts)))) + 1.5)
@@ -793,14 +859,15 @@ def _render_vector_page() -> None:
                 plt.close(fig)
             else:
                 fig = plt.figure(figsize=(6.4, 5.0))
+                fig.patch.set_facecolor("#fffdf9")
                 ax3 = fig.add_subplot(111, projection="3d")
-                ax3.quiver(0, 0, 0, a[0], a[1], a[2], color="#162238", linewidth=2.2)
-                ax3.text(a[0], a[1], a[2], " A", color="#162238", fontweight="bold")
-                ax3.quiver(0, 0, 0, b[0], b[1], b[2], color="#6d28d9", linewidth=2.2)
-                ax3.text(b[0], b[1], b[2], " B", color="#6d28d9", fontweight="bold")
+                ax3.quiver(0, 0, 0, a[0], a[1], a[2], color="#141c24", linewidth=2.2)
+                ax3.text(a[0], a[1], a[2], " A", color="#141c24", fontweight="bold")
+                ax3.quiver(0, 0, 0, b[0], b[1], b[2], color="#1f4e46", linewidth=2.2)
+                ax3.text(b[0], b[1], b[2], " B", color="#1f4e46", fontweight="bold")
                 if result_vec is not None:
-                    ax3.quiver(0, 0, 0, result_vec[0], result_vec[1], result_vec[2], color="#ea580c", linewidth=2.5)
-                    ax3.text(result_vec[0], result_vec[1], result_vec[2], " Result", color="#ea580c", fontweight="bold")
+                    ax3.quiver(0, 0, 0, result_vec[0], result_vec[1], result_vec[2], color="#c2410c", linewidth=2.5)
+                    ax3.text(result_vec[0], result_vec[1], result_vec[2], " Result", color="#c2410c", fontweight="bold")
                 pts = [a, b] + ([result_vec] if result_vec is not None else [])
                 lim = max(4.0, float(np.max(np.abs(np.vstack(pts)))) + 1.0)
                 ax3.set_xlim(-lim, lim)
@@ -838,19 +905,20 @@ def _matrix_for_kind(kind: str, w: int, h: int, angle_deg: float, scale: float, 
 def _apply_single_transform(img: Image.Image, kind: str, angle_deg: float, scale: float, shear_x: float, tx: int, ty: int) -> tuple[Image.Image, np.ndarray]:
     w, h = img.size
     matrix = _matrix_for_kind(kind, w, h, angle_deg, scale, shear_x, tx, ty)
+    fill = (250, 247, 242)
     if kind == "Rotation":
-        out = img.rotate(-angle_deg, resample=Image.Resampling.BILINEAR, expand=False, fillcolor=(248, 250, 252))
+        out = img.rotate(-angle_deg, resample=Image.Resampling.BILINEAR, expand=False, fillcolor=fill)
     elif kind == "Scaling":
         nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
         resized = img.resize((nw, nh), Image.Resampling.BILINEAR)
-        out = Image.new("RGB", (w, h), (248, 250, 252))
+        out = Image.new("RGB", (w, h), fill)
         out.paste(resized, ((w - nw) // 2, (h - nh) // 2))
     elif kind == "Reflection":
         out = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     elif kind == "Shearing":
-        out = img.transform((w, h), Image.Transform.AFFINE, (1.0, shear_x, 0.0, 0.0, 1.0, 0.0), fillcolor=(248, 250, 252))
+        out = img.transform((w, h), Image.Transform.AFFINE, (1.0, shear_x, 0.0, 0.0, 1.0, 0.0), fillcolor=fill)
     else:
-        out = img.transform((w, h), Image.Transform.AFFINE, (1.0, 0.0, -tx, 0.0, 1.0, -ty), fillcolor=(248, 250, 252))
+        out = img.transform((w, h), Image.Transform.AFFINE, (1.0, 0.0, -tx, 0.0, 1.0, -ty), fillcolor=fill)
     return out, matrix
 
 
@@ -863,7 +931,7 @@ def _reset_geo_params() -> None:
 
 
 def _render_transform_page() -> None:
-    st.markdown('<div class="v-script">Transform the plane.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="v-eyebrow">Matrix Lab</div>', unsafe_allow_html=True)
     st.title("Geometric Transformations")
     st.caption(
         "Upload an image, pick a single or chained 3×3 matrix transformation, and inspect live basis vectors and coordinates."
@@ -948,18 +1016,20 @@ def _render_transform_page() -> None:
             i_vec, j_vec = np.array([1.0, 0.0]), np.array([0.0, 1.0])
 
         fig, ax = plt.subplots(figsize=(9.5, 4.3))
+        fig.patch.set_facecolor("#fffdf9")
+        ax.set_facecolor("#faf7f2")
         poly_orig = np.vstack([corners, corners[0]])
         poly_new = np.vstack([t_corners, t_corners[0]])
-        ax.plot(poly_orig[:, 0], poly_orig[:, 1], "--o", color="#162238", label="Original frame")
-        ax.fill(poly_new[:, 0], poly_new[:, 1], alpha=0.18, color="#6d28d9")
-        ax.plot(poly_new[:, 0], poly_new[:, 1], "-o", color="#6d28d9", label="Transformed frame")
+        ax.plot(poly_orig[:, 0], poly_orig[:, 1], "--o", color="#141c24", label="Original frame")
+        ax.fill(poly_new[:, 0], poly_new[:, 1], alpha=0.16, color="#c2410c")
+        ax.plot(poly_new[:, 0], poly_new[:, 1], "-o", color="#c2410c", label="Transformed frame")
 
         if show_basis:
             basis_scale = min(hw, hh) * 0.45
             ax.quiver(0, 0, i_vec[0] * basis_scale, i_vec[1] * basis_scale, angles="xy", scale_units="xy", scale=1, color="#dc2626", width=0.008)
             ax.text(i_vec[0] * basis_scale, i_vec[1] * basis_scale, " î", color="#dc2626", fontweight="bold")
-            ax.quiver(0, 0, j_vec[0] * basis_scale, j_vec[1] * basis_scale, angles="xy", scale_units="xy", scale=1, color="#16a34a", width=0.008)
-            ax.text(j_vec[0] * basis_scale, j_vec[1] * basis_scale, " ĵ", color="#16a34a", fontweight="bold")
+            ax.quiver(0, 0, j_vec[0] * basis_scale, j_vec[1] * basis_scale, angles="xy", scale_units="xy", scale=1, color="#1f4e46", width=0.008)
+            ax.text(j_vec[0] * basis_scale, j_vec[1] * basis_scale, " ĵ", color="#1f4e46", fontweight="bold")
 
         ax.axhline(0, color="#94a3b8", linewidth=1)
         ax.axvline(0, color="#94a3b8", linewidth=1)
@@ -973,7 +1043,7 @@ def _render_transform_page() -> None:
     with st.container(border=True):
         p_col, m_col = st.columns([1, 1.8], gap="large")
         with p_col:
-            st.markdown('<div class="v-section-title">Parameters</div>', unsafe_allow_html=True)
+            st.markdown('<h3 class="v-section-title">Parameters</h3>', unsafe_allow_html=True)
             if chain_mode:
                 param_label, param_val = "Chain", f"{angle:g}°, {scale:g}×, ({tx},{ty})"
             elif kind == "Rotation":
@@ -992,7 +1062,7 @@ def _render_transform_page() -> None:
                 unsafe_allow_html=True,
             )
         with m_col:
-            st.markdown('<div class="v-section-title">Transformation matrix</div>', unsafe_allow_html=True)
+            st.markdown('<h3 class="v-section-title">Transformation matrix</h3>', unsafe_allow_html=True)
             label_m = "M_{\\text{total}}" if chain_mode else "M_{\\text{homog.}}"
             st.latex(
                 f"{label_m} = \\begin{{pmatrix}} "
@@ -1005,7 +1075,7 @@ def _render_transform_page() -> None:
     bot_l, bot_r = st.columns([1.15, 1], gap="large")
     with bot_l:
         with st.container(border=True):
-            st.markdown('<div class="v-section-title">Corner coordinates</div>', unsafe_allow_html=True)
+            st.markdown('<h3 class="v-section-title">Corner coordinates</h3>', unsafe_allow_html=True)
             labels = ["Bottom-left", "Bottom-right", "Top-right", "Top-left"]
             rows = [
                 {
@@ -1072,10 +1142,16 @@ def main() -> None:
             st.caption("An Interactive Linear Algebra Laboratory")
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
         st.toggle("Sound effects", value=False, key="sound_effects")
-        st.divider()
-        st.markdown('<div class="v-sidebar-meta">Explore vectors. Understand transformations. Visualize mathematics.</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="v-sidebar-meta">Team: {TEAM_NAME} · Leader: Noviyanti</div>', unsafe_allow_html=True)
-        st.markdown(f'<div class="v-sidebar-meta">Lecturer: {LECTURER_NAME}</div>', unsafe_allow_html=True)
+        st.markdown(
+            f"""
+            <div class="v-sidebar-card">
+                <div class="v-sidebar-meta">Explore vectors. Understand transformations.</div>
+                <div class="v-sidebar-meta"><strong>Team:</strong> {TEAM_NAME} · Leader: Noviyanti</div>
+                <div class="v-sidebar-meta"><strong>Lecturer:</strong> {LECTURER_NAME}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
     if page == "Home":
         _render_home_page()
