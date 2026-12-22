@@ -1,4 +1,4 @@
-from __future__ import annotations
+ from __future__ import annotations
 
 import io
 import math
@@ -16,12 +16,21 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+BASE_DIR = Path(__file__).resolve().parent
 TEAM_NAME = "NYHIX"
+INSTITUTION_NAME = "President University"
+LECTURER_NAME = "Edwin Setiawan Nugraha"
+LOGO_CANDIDATES = [
+    "assets/presuniv_logo.png",
+    "assets/presuniv_logo.jpg",
+    "assets/presuniv_logo.jpeg",
+    "assets/president_university.png",
+]
 
 TEAM_MEMBERS = [
     {
         "name": "Noviyanti Vandinputri",
-        "role": "Team Member",
+        "role": "Team Leader",
         "batch": "Batch 2025",
         "major": "Industrial Engineering",
         "photo": "assets/team/noviyanti.jpg",
@@ -66,6 +75,25 @@ FIVE_TRANSFORMS = [
     "Shearing",
     "Translation",
 ]
+
+
+def _resolve_image_path(rel_path: str) -> Path | None:
+    p = BASE_DIR / rel_path
+    if p.exists():
+        return p
+    for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        alt = p.with_suffix(ext)
+        if alt.exists():
+            return alt
+    return None
+
+
+def _resolve_logo_path() -> Path | None:
+    for candidate in LOGO_CANDIDATES:
+        found = _resolve_image_path(candidate)
+        if found is not None:
+            return found
+    return None
 
 
 def _inject_vectoria_theme() -> None:
@@ -159,6 +187,18 @@ def _inject_vectoria_theme() -> None:
             border: 1px solid #dbe4ff;
             border-radius: 999px;
             padding: 3px 10px;
+            margin-bottom: 8px;
+        }
+        .v-badge-leader {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #991b1b;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 999px;
+            padding: 3px 10px;
+            margin-left: 6px;
             margin-bottom: 8px;
         }
         .v-icon-box {
@@ -261,12 +301,12 @@ def _play_click_sound(enabled: bool) -> None:
     )
 
 
-def _avatar_fallback(name: str, batch: str, major: str) -> Image.Image:
+def _avatar_fallback(name: str, role: str, batch: str, major: str) -> Image.Image:
     initials = "".join(part[0] for part in name.split()[:2]).upper() or "N"
     img = Image.new("RGB", (600, 340), "#162238")
     draw = ImageDraw.Draw(img)
     draw.rounded_rectangle([24, 24, 576, 316], radius=24, outline="#3b4d6b", width=3)
-    draw.text((48, 52), f"{TEAM_NAME} · VECTORIA", fill="#93c5fd")
+    draw.text((48, 52), f"{TEAM_NAME} · {role.upper()}", fill="#93c5fd")
     draw.text((48, 118), initials, fill="#ffffff")
     draw.text((48, 215), name[:34], fill="#f8fafc")
     draw.text((48, 255), f"{batch} · {major}", fill="#cbd5e1")
@@ -294,7 +334,7 @@ def _go_to_page(target_page: str) -> None:
 
 
 def _render_home_page() -> None:
-    st.markdown('<div class="v-eyebrow">VECTORIA</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="v-eyebrow">VECTORIA · {INSTITUTION_NAME}</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="v-hero-title">Linear Algebra, Visualized.</h1>', unsafe_allow_html=True)
     st.markdown(
         '<div class="v-hero-sub">An interactive laboratory for exploring vector operations and geometric transformations.</div>',
@@ -344,18 +384,31 @@ def _render_home_page() -> None:
     for col, member in zip(cols, TEAM_MEMBERS):
         with col:
             with st.container(border=True):
-                photo_path = Path(member["photo"])
-                if photo_path.exists():
+                photo_path = _resolve_image_path(member["photo"])
+                if photo_path is not None:
                     st.image(str(photo_path), use_container_width=True)
                 else:
                     st.image(
-                        _avatar_fallback(member["name"], member["batch"], member["major"]),
+                        _avatar_fallback(
+                            member["name"],
+                            member["role"],
+                            member["batch"],
+                            member["major"],
+                        ),
                         use_container_width=True,
                     )
-                st.markdown(f'<span class="v-badge">{member["batch"]}</span>', unsafe_allow_html=True)
+                leader_badge = (
+                    '<span class="v-badge-leader">Leader</span>'
+                    if member["role"].lower() == "team leader"
+                    else ""
+                )
+                st.markdown(
+                    f'<span class="v-badge">{member["batch"]}</span>{leader_badge}',
+                    unsafe_allow_html=True,
+                )
                 st.markdown(f"**{member['name']}**")
-                st.caption(member["major"])
                 st.caption(member["role"])
+                st.caption(member["major"])
 
 
 def _col_vec_latex(vec: np.ndarray) -> str:
@@ -723,13 +776,23 @@ def main() -> None:
         st.session_state["vectoria_nav"] = PAGES[0]
 
     with st.sidebar:
-        st.markdown("## VECTORIA")
-        st.caption("An Interactive Linear Algebra Laboratory")
+        logo_path = _resolve_logo_path()
+        if logo_path is not None:
+            l_col, t_col = st.columns([1, 2.4], vertical_alignment="center")
+            with l_col:
+                st.image(str(logo_path), use_container_width=True)
+            with t_col:
+                st.markdown("## VECTORIA")
+                st.caption(INSTITUTION_NAME)
+        else:
+            st.markdown("## VECTORIA")
+            st.caption("An Interactive Linear Algebra Laboratory")
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
         st.toggle("Sound effects", value=False, key="sound_effects")
         st.divider()
         st.caption("Explore vectors. Understand transformations. Visualize mathematics.")
-        st.caption(f"Team: {TEAM_NAME}")
+        st.caption(f"Team: {TEAM_NAME} · Leader: Noviyanti")
+        st.caption(f"Lecturer: {LECTURER_NAME}")[cite: 8]
 
     if page == "Home":
         _render_home_page()
