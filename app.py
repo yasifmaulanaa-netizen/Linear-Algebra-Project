@@ -13,7 +13,7 @@ st.set_page_config(
     page_title="Team NYHIX — Linear Algebra Laboratory",
     page_icon="📐",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -160,6 +160,10 @@ def _inject_vectoria_theme() -> None:
             --moss: #1f4e46;
         }
 
+        html, body, .stApp {
+            overflow-x: hidden;
+        }
+
         .stApp {
             background-color: var(--paper);
             background-image:
@@ -171,50 +175,85 @@ def _inject_vectoria_theme() -> None:
         }
 
         .block-container {
-            padding-top: 1.8rem;
+            padding-top: 1.4rem;
             padding-bottom: 3rem;
+            max-width: 1280px;
         }
 
         /* Sidebar */
         section[data-testid="stSidebar"] {
             background: #f3ede3;
             border-right: 1px solid var(--line);
+            max-width: 86vw;
         }
         section[data-testid="stSidebar"] .stMarkdown,
         section[data-testid="stSidebar"] .stCaption {
-            font-weight: 700 !important;
             color: var(--ink) !important;
         }
-        /* Hilangkan kotak label 'Navigation' yang nyangkut */
-        section[data-testid="stSidebar"] .stRadio > label,
-        section[data-testid="stSidebar"] .stRadio label[data-testid="stWidgetLabel"] {
+
+        .v-brand-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 0 12px 0;
+        }
+        .v-brand-logo {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            border-radius: 10px;
+            background: #ffffff;
+            border: 1px solid var(--line);
+            padding: 3px;
+            flex-shrink: 0;
+        }
+        .v-brand-title {
+            font-family: 'Fraunces', Georgia, serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            line-height: 1.15;
+            color: var(--ink);
+        }
+        .v-brand-sub {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+
+        /* Sembunyikan hanya label widget radio ('Navigation'), jangan sembunyikan opsi */
+        section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] {
             display: none !important;
         }
-        section[data-testid="stSidebar"] .stRadio > div {
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
             width: 100%;
         }
         section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label {
-            display: flex;
+            display: flex !important;
             align-items: center;
-            width: 100%;
+            gap: 8px;
+            width: 100% !important;
             box-sizing: border-box;
-            background: var(--surface);
-            border: 1px solid var(--line);
+            background: var(--surface) !important;
+            color: var(--ink) !important;
+            border: 1px solid var(--line) !important;
             border-radius: 12px;
-            padding: 10px 14px;
-            font-weight: 700;
-            color: var(--ink);
-            margin-bottom: 6px;
-            transition: border-color 0.15s ease, transform 0.15s ease;
+            padding: 10px 13px;
+            font-weight: 700 !important;
+            font-size: 0.9rem;
+            margin: 0 !important;
         }
-        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:hover {
-            border-color: var(--accent);
-            transform: translateX(2px);
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label p,
+        section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label span {
+            color: inherit !important;
+            opacity: 1 !important;
         }
         section[data-testid="stSidebar"] .stRadio div[role="radiogroup"] > label:has(input:checked) {
-            background: var(--ink);
-            border-color: var(--ink);
-            color: #fffdf9;
+            background: var(--ink) !important;
+            border-color: var(--ink) !important;
+            color: #fffdf9 !important;
         }
 
         .v-sidebar-card {
@@ -222,13 +261,13 @@ def _inject_vectoria_theme() -> None:
             border: 1px solid var(--line);
             border-radius: 14px;
             padding: 12px 14px;
-            margin-top: 10px;
+            margin-top: 12px;
         }
         .v-sidebar-meta {
-            font-size: 0.84rem;
+            font-size: 0.83rem;
             font-weight: 600;
             color: var(--muted);
-            line-height: 1.55;
+            line-height: 1.5;
             margin-bottom: 3px;
         }
         .v-sidebar-meta strong {
@@ -240,17 +279,16 @@ def _inject_vectoria_theme() -> None:
             background: var(--surface);
             border: 1px solid var(--line);
             border-top: 4px solid var(--accent);
-            border-radius: 22px;
-            padding: 28px 32px;
-            box-shadow: 0 12px 30px rgba(20, 28, 36, 0.05);
+            border-radius: 20px;
+            padding: 24px 26px;
+            box-shadow: 0 10px 26px rgba(20, 28, 36, 0.045);
             margin-bottom: 18px;
-            overflow: hidden;
         }
         .v-eyebrow {
             display: inline-block;
             font-size: 11px;
             font-weight: 700;
-            letter-spacing: 0.15em;
+            letter-spacing: 0.14em;
             text-transform: uppercase;
             color: var(--accent);
             background: var(--accent-soft);
@@ -261,54 +299,57 @@ def _inject_vectoria_theme() -> None:
         }
         .v-hero-title {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: clamp(2.15rem, 4vw, 3.35rem);
+            font-size: clamp(1.85rem, 4vw, 3.2rem);
             font-weight: 700;
-            line-height: 1.07;
+            line-height: 1.08;
             letter-spacing: -0.025em;
             color: var(--ink);
             margin: 0 0 10px 0;
         }
         .v-hero-sub {
-            font-size: 1.04rem;
+            font-size: 1rem;
             color: var(--muted);
             max-width: 700px;
-            line-height: 1.6;
-            margin-bottom: 18px;
+            line-height: 1.58;
+            margin-bottom: 16px;
         }
         .v-kpi-row {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 12px;
             border-top: 1px solid var(--line);
-            padding-top: 16px;
+            padding-top: 14px;
         }
         .v-kpi-item {
             border-left: 3px solid var(--moss);
-            padding-left: 12px;
+            padding-left: 11px;
+            min-width: 0;
         }
         .v-kpi-num {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: 1.35rem;
+            font-size: 1.25rem;
             font-weight: 700;
             color: var(--ink);
         }
         .v-kpi-lbl {
-            font-size: 0.84rem;
+            font-size: 0.82rem;
             color: var(--muted);
             font-weight: 500;
         }
 
         .v-section-head {
             display: flex;
+            flex-wrap: wrap;
             align-items: baseline;
             justify-content: space-between;
+            gap: 6px;
             border-bottom: 1px solid var(--line);
             padding-bottom: 8px;
-            margin: 30px 0 14px 0;
+            margin: 26px 0 12px 0;
         }
         .v-section-title {
             font-family: 'Fraunces', Georgia, serif;
-            font-size: 1.3rem;
+            font-size: 1.25rem;
             font-weight: 700;
             color: var(--ink);
             margin: 0;
@@ -343,8 +384,8 @@ def _inject_vectoria_theme() -> None:
             margin-bottom: 8px;
         }
         .v-icon-box {
-            width: 42px;
-            height: 42px;
+            width: 40px;
+            height: 40px;
             border-radius: 12px;
             background: var(--accent-soft);
             border: 1px solid #fed7c3;
@@ -352,21 +393,21 @@ def _inject_vectoria_theme() -> None:
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 19px;
+            font-size: 18px;
             font-weight: 700;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
         .v-step-num {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 25px;
-            height: 25px;
+            width: 24px;
+            height: 24px;
             border-radius: 999px;
             background: var(--ink);
             color: #fffdf9;
             font-weight: 700;
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             margin-right: 8px;
         }
         .v-result-box {
@@ -374,17 +415,18 @@ def _inject_vectoria_theme() -> None:
             border: 1px solid var(--line);
             border-left: 4px solid var(--accent);
             border-radius: 12px;
-            padding: 14px 18px;
+            padding: 12px 16px;
             margin: 8px 0 14px 0;
+            overflow-x: auto;
         }
         .v-note-box {
             background: var(--surface);
             border: 1px solid var(--line);
             border-left: 4px solid var(--moss);
             border-radius: 14px;
-            padding: 18px 20px;
+            padding: 16px 18px;
             color: var(--ink);
-            line-height: 1.62;
+            line-height: 1.6;
         }
         .v-param-table {
             width: 100%;
@@ -408,24 +450,18 @@ def _inject_vectoria_theme() -> None:
         div[data-testid="stVerticalBlockBorderWrapper"] {
             background: var(--surface);
             border-color: var(--line) !important;
-            border-radius: 18px !important;
-            box-shadow: 0 6px 20px rgba(20, 28, 36, 0.035);
-            transition: transform 0.16s ease, border-color 0.16s ease;
-        }
-        div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-            transform: translateY(-2px);
-            border-color: #cbbda8 !important;
+            border-radius: 16px !important;
+            box-shadow: 0 6px 18px rgba(20, 28, 36, 0.035);
         }
 
-        /* CTA utama */
         div.stButton > button {
             background: var(--ink);
             color: #fffdf9;
             border: 1px solid var(--ink);
             border-radius: 11px;
-            padding: 0.56rem 0.95rem;
+            padding: 0.56rem 0.9rem;
             font-weight: 600;
-            transition: all 0.15s ease;
+            white-space: normal;
         }
         div.stButton > button:hover {
             background: var(--accent);
@@ -433,14 +469,13 @@ def _inject_vectoria_theme() -> None:
             color: #fffdf9;
         }
 
-        /* Chips: target langsung tombol di dalam stButton dengan key prefix chip_ */
         div[class*="st-key-chip_"] button {
             background: var(--surface) !important;
             color: var(--ink) !important;
             border: 1px solid var(--line) !important;
             border-radius: 999px !important;
-            padding: 0.42rem 0.85rem !important;
-            font-size: 0.85rem !important;
+            padding: 0.44rem 0.8rem !important;
+            font-size: 0.84rem !important;
             font-weight: 600 !important;
         }
         div[class*="st-key-chip_"] button:hover {
@@ -449,7 +484,6 @@ def _inject_vectoria_theme() -> None:
             border-color: var(--accent) !important;
         }
 
-        /* Tombol presenter demo di sidebar */
         section[data-testid="stSidebar"] div[class*="st-key-demo_"] button {
             background: var(--surface) !important;
             color: var(--ink) !important;
@@ -457,10 +491,21 @@ def _inject_vectoria_theme() -> None:
             border-radius: 10px !important;
             text-align: left !important;
         }
-        section[data-testid="stSidebar"] div[class*="st-key-demo_"] button:hover {
-            background: var(--accent-soft) !important;
-            color: var(--accent) !important;
-            border-color: var(--accent) !important;
+
+        @media (max-width: 768px) {
+            .block-container {
+                padding-top: 1rem;
+                padding-left: 0.9rem;
+                padding-right: 0.9rem;
+            }
+            .v-hero-band {
+                padding: 18px 18px;
+                border-radius: 16px;
+            }
+            .v-kpi-row {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
         }
         </style>
         """,
@@ -568,9 +613,9 @@ def _apply_presenter_demo(demo_key: str) -> None:
 
 
 def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
-    cols = st.columns(4 if len(items) >= 8 else 5, gap="small")
+    cols = st.columns(2, gap="small")
     for idx, item in enumerate(items):
-        with cols[idx % len(cols)]:
+        with cols[idx % 2]:
             cb = _jump_to_op if mode == "op" else _jump_to_transform
             st.button(
                 item,
@@ -598,7 +643,7 @@ def _render_home_page() -> None:
         unsafe_allow_html=True,
     )
 
-    c1, c2 = st.columns(2, gap="large")
+    c1, c2 = st.columns(2, gap="medium")
     with c1:
         with st.container(border=True):
             st.markdown('<div class="v-icon-box">↗</div>', unsafe_allow_html=True)
@@ -866,7 +911,7 @@ def _render_vector_page() -> None:
         "Choose an operation, enter the components, and the formula, the numerical steps and the plot all update together."
     )
 
-    left, right = st.columns([1, 1.35], gap="large")
+    left, right = st.columns([1, 1.35], gap="medium")
     with left:
         with st.container(border=True):
             st.subheader("Inputs")
@@ -1053,7 +1098,7 @@ def _render_transform_page() -> None:
         with c2:
             st.markdown("**2. Transformation**")
             kind = st.selectbox("Choose transformation", FIVE_TRANSFORMS, key="geo_kind")
-            chain_mode = st.toggle("Chained mode (Rotation → Scaling → Translation)", value=False, key="geo_chain")
+            chain_mode = st.toggle("Chained mode (Rot → Scale → Trans)", value=False, key="geo_chain")
             show_basis = st.toggle("Show basis vectors (î, ĵ)", value=True, key="geo_basis")
             st.button("Reset all", key="btn_reset_geo", on_click=_reset_geo_params)
         with c3:
@@ -1148,7 +1193,7 @@ def _render_transform_page() -> None:
         plt.close(fig)
 
     with st.container(border=True):
-        p_col, m_col = st.columns([1, 1.8], gap="large")
+        p_col, m_col = st.columns([1, 1.8], gap="medium")
         with p_col:
             st.markdown('<h3 class="v-section-title">Parameters</h3>', unsafe_allow_html=True)
             if chain_mode:
@@ -1179,7 +1224,7 @@ def _render_transform_page() -> None:
             )
             st.latex(r"\begin{pmatrix} x' \\ y' \\ 1 \end{pmatrix} = M \begin{pmatrix} x \\ y \\ 1 \end{pmatrix}")
 
-    bot_l, bot_r = st.columns([1.15, 1], gap="large")
+    bot_l, bot_r = st.columns([1.15, 1], gap="medium")
     with bot_l:
         with st.container(border=True):
             st.markdown('<h3 class="v-section-title">Corner coordinates</h3>', unsafe_allow_html=True)
@@ -1203,7 +1248,7 @@ def _render_transform_page() -> None:
             unsafe_allow_html=True,
         )
 
-    p1, p2 = st.columns(2, gap="large")
+    p1, p2 = st.columns(2, gap="medium")
     with p1:
         with st.container(border=True):
             st.markdown("**Original**")
@@ -1263,15 +1308,26 @@ def main() -> None:
     with st.sidebar:
         logo_path = _resolve_logo_path()
         if logo_path is not None:
-            l_col, t_col = st.columns([1, 2.4], vertical_alignment="center")
-            with l_col:
-                st.image(str(logo_path), use_container_width=True)
-            with t_col:
-                st.markdown(f"## Team {TEAM_NAME}")
-                st.caption(INSTITUTION_NAME)
+            logo_bytes = logo_path.read_bytes()
+            import base64
+            mime = "image/png" if logo_path.suffix.lower() == ".png" else "image/jpeg"
+            b64 = base64.b64encode(logo_bytes).decode("ascii")
+            st.markdown(
+                f"""
+                <div class="v-brand-row">
+                    <img class="v-brand-logo" src="data:{mime};base64,{b64}" alt="Logo" />
+                    <div>
+                        <div class="v-brand-title">Team {TEAM_NAME}</div>
+                        <div class="v-brand-sub">{INSTITUTION_NAME}</div>
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
         else:
             st.markdown(f"## Team {TEAM_NAME}")
             st.caption("An Interactive Linear Algebra Laboratory")
+
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
         st.toggle("Sound effects", value=False, key="sound_effects")
 
