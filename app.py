@@ -6,7 +6,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 import streamlit as st
 
 st.set_page_config(
@@ -171,7 +171,7 @@ def _inject_vectoria_theme() -> None:
         }
 
         .block-container {
-            padding-top: 2rem;
+            padding-top: 1.8rem;
             padding-bottom: 3rem;
         }
 
@@ -184,7 +184,14 @@ def _inject_vectoria_theme() -> None:
             font-weight: 700 !important;
             color: var(--ink) !important;
         }
+        section[data-testid="stSidebar"] .stRadio > div {
+            width: 100%;
+        }
         section[data-testid="stSidebar"] .stRadio label {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            box-sizing: border-box;
             background: var(--surface);
             border: 1px solid var(--line);
             border-radius: 12px;
@@ -230,6 +237,7 @@ def _inject_vectoria_theme() -> None:
             padding: 28px 32px;
             box-shadow: 0 12px 30px rgba(20, 28, 36, 0.05);
             margin-bottom: 18px;
+            overflow: hidden;
         }
         .v-eyebrow {
             display: inline-block;
@@ -402,7 +410,6 @@ def _inject_vectoria_theme() -> None:
             border-color: #cbbda8 !important;
         }
 
-        /* CTA utama */
         div.stButton > button {
             background: var(--ink);
             color: #fffdf9;
@@ -418,7 +425,6 @@ def _inject_vectoria_theme() -> None:
             color: #fffdf9;
         }
 
-        /* Pill chips (dibedakan dari CTA utama) */
         .v-chip-scope div.stButton > button {
             background: var(--surface);
             color: var(--ink);
@@ -515,6 +521,29 @@ def _jump_to_transform(kind_name: str) -> None:
     _play_click_sound(st.session_state.get("sound_effects", False))
 
 
+def _apply_presenter_demo(demo_key: str) -> None:
+    if demo_key == "ortho":
+        st.session_state["vec_dim"] = "2D"
+        st.session_state["vec_op"] = "Dot Product"
+        st.session_state["ax"], st.session_state["ay"] = 3.0, 0.0
+        st.session_state["bx"], st.session_state["by"] = 0.0, 4.0
+        st.session_state["vectoria_target_page"] = "Vector Operations and Visualization"
+    elif demo_key == "cross3d":
+        st.session_state["vec_dim"] = "3D"
+        st.session_state["vec_op"] = "Cross Product"
+        st.session_state["ax"], st.session_state["ay"], st.session_state["az"] = 2.0, 0.0, 0.0
+        st.session_state["bx"], st.session_state["by"], st.session_state["bz"] = 0.0, 3.0, 0.0
+        st.session_state["vectoria_target_page"] = "Vector Operations and Visualization"
+    else:
+        st.session_state["geo_chain"] = True
+        st.session_state["geo_angle"] = 45.0
+        st.session_state["geo_scale"] = 1.2
+        st.session_state["geo_tx"] = 30
+        st.session_state["geo_ty"] = -20
+        st.session_state["vectoria_target_page"] = "Geometric Transformations"
+    _play_click_sound(st.session_state.get("sound_effects", False))
+
+
 def _render_interactive_chips(items: list[str], prefix: str, mode: str) -> None:
     st.markdown('<div class="v-chip-scope">', unsafe_allow_html=True)
     cols = st.columns(4 if len(items) >= 8 else 5, gap="small")
@@ -554,7 +583,7 @@ def _render_home_page() -> None:
             st.markdown('<div class="v-icon-box">↗</div>', unsafe_allow_html=True)
             st.subheader("Vector Operations and Visualization")
             st.write(
-                "Explore eight operations with step-by-step LaTeX derivations, angle/orthogonality presets, and PNG plot exports."
+                "Explore eight operations with step-by-step LaTeX derivations, angle/orthogonality presets, summary exports, and PNG plots."
             )
             st.button(
                 "Open vector operations",
@@ -569,7 +598,7 @@ def _render_home_page() -> None:
             st.markdown('<div class="v-icon-box">⊞</div>', unsafe_allow_html=True)
             st.subheader("Geometric Transformations")
             st.write(
-                "Apply single or chained 3×3 matrix transforms with live basis vectors, corner tables, and image downloads."
+                "Apply single or chained 3×3 matrix transforms with live basis vectors, before/after comparison, and report exports."
             )
             st.button(
                 "Open transformations",
@@ -626,6 +655,13 @@ def _render_home_page() -> None:
                 st.caption(member["role"])
                 st.caption(member["major"])
 
+    with st.expander("Linear Algebra Quick Reference"):
+        st.markdown(
+            "- **Orthogonality:** $\\mathbf{A}\\cdot\\mathbf{B} = 0$ (angle $= 90^\\circ$).\n"
+            "- **Parallelism:** $\\mathbf{A} = c\\mathbf{B}$ or $\\|\\mathbf{A}\\times\\mathbf{B}\\| = 0$ in 3D.\n"
+            "- **Homogeneous composition:** $M_{\\text{total}} = M_3 M_2 M_1$ applied right-to-left on $(x, y, 1)^T$."
+        )
+
 
 def _col_vec_latex(vec: np.ndarray) -> str:
     rows = " \\\\ ".join(f"{v:g}" for v in vec)
@@ -634,6 +670,33 @@ def _col_vec_latex(vec: np.ndarray) -> str:
 
 def _step_header(num: int, title: str) -> None:
     st.markdown(f'<span class="v-step-num">{num}</span> **{title}**', unsafe_allow_html=True)
+
+
+def _build_vector_report(op: str, a: np.ndarray, b: np.ndarray, k: float) -> str:
+    norm_a = float(np.linalg.norm(a))
+    norm_b = float(np.linalg.norm(b))
+    dot_ab = float(np.dot(a, b))
+    lines = [
+        f"# VECTORIA — {op}",
+        f"Team: {TEAM_NAME} | Institution: {INSTITUTION_NAME} | Lecturer: {LECTURER_NAME}",
+        f"Vector A: {a.tolist()} (||A|| = {norm_a:.4f})",
+        f"Vector B: {b.tolist()} (||B|| = {norm_b:.4f})",
+        f"Scalar k: {k:g}",
+        f"Dot Product A·B: {dot_ab:.4f}",
+    ]
+    if op == "Vector Addition":
+        lines.append(f"Result: {(a + b).tolist()}")
+    elif op == "Vector Subtraction":
+        lines.append(f"Result: {(a - b).tolist()}")
+    elif op == "Scalar Multiplication":
+        lines.append(f"Result: {(k * a).tolist()}")
+    elif op == "Cross Product" and len(a) == 3:
+        lines.append(f"Result: {np.cross(a, b).tolist()}")
+    elif op == "Vector Projection":
+        denom = float(np.dot(b, b))
+        proj = (dot_ab / denom) * b if denom > 0 else a * 0
+        lines.append(f"Result: {proj.tolist()}")
+    return "\n".join(lines)
 
 
 def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: float) -> None:
@@ -747,6 +810,13 @@ def _render_calculation_breakdown(op: str, a: np.ndarray, b: np.ndarray, k: floa
             st.markdown("</div>", unsafe_allow_html=True)
             _step_header(4, "Interpretation")
             st.write("Component of A lying along the direction of B.")
+
+        st.download_button(
+            "Export calculation summary (.md)",
+            data=_build_vector_report(op, a, b, k).encode("utf-8"),
+            file_name="vectoria_calculation_summary.md",
+            mime="text/markdown",
+        )
 
 
 def _apply_vector_preset(preset: str) -> None:
@@ -930,6 +1000,20 @@ def _reset_geo_params() -> None:
     st.session_state["geo_ty"] = 15
 
 
+def _build_transform_report(mode_label: str, mat: np.ndarray, corners: np.ndarray, t_corners: np.ndarray) -> str:
+    rows = "\n".join(
+        f"- Corner {i+1}: ({corners[i,0]:.0f}, {corners[i,1]:.0f}) -> ({t_corners[i,0]:.2f}, {t_corners[i,1]:.2f})"
+        for i in range(4)
+    )
+    mat_txt = "\n".join("  " + " ".join(f"{v:8.3f}" for v in r) for r in mat)
+    return (
+        f"# VECTORIA — Geometric Transformation ({mode_label})\n"
+        f"Team: {TEAM_NAME} | Institution: {INSTITUTION_NAME} | Lecturer: {LECTURER_NAME}\n\n"
+        f"Matrix:\n{mat_txt}\n\n"
+        f"Corner Coordinates:\n{rows}\n"
+    )
+
+
 def _render_transform_page() -> None:
     st.markdown('<div class="v-eyebrow">Matrix Lab</div>', unsafe_allow_html=True)
     st.title("Geometric Transformations")
@@ -984,8 +1068,10 @@ def _render_transform_page() -> None:
         step2, m_scl = _apply_single_transform(step1, "Scaling", 0.0, scale, 0.0, 0, 0)
         transformed, m_trn = _apply_single_transform(step2, "Translation", 0.0, 1.0, 0.0, tx, ty)
         mat = m_trn @ m_scl @ m_rot
+        mode_label = "Chained"
     else:
         transformed, mat = _apply_single_transform(src, kind, angle, scale, shear, tx, ty)
+        mode_label = kind
 
     with st.container(border=True):
         st.subheader("Coordinate-plane view")
@@ -1105,12 +1191,37 @@ def _render_transform_page() -> None:
         with st.container(border=True):
             st.markdown("**Transformed**")
             st.image(transformed, use_container_width=True)
-            st.download_button(
-                "Download transformed image (PNG)",
+            d1, d2 = st.columns(2)
+            d1.download_button(
+                "Download PNG",
                 data=_img_to_png_bytes(transformed),
-                file_name=f"transformed_{'chained' if chain_mode else kind.lower()}.png",
+                file_name=f"transformed_{mode_label.lower()}.png",
                 mime="image/png",
+                use_container_width=True,
             )
+            d2.download_button(
+                "Export report (.md)",
+                data=_build_transform_report(mode_label, mat, corners, t_corners).encode("utf-8"),
+                file_name=f"transform_{mode_label.lower()}.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
+
+    with st.container(border=True):
+        st.subheader("Before–After Comparison")
+        comp_mode = st.radio(
+            "Comparison view",
+            ["Blend overlay", "Absolute diff"],
+            horizontal=True,
+            key="geo_comp_mode",
+        )
+        src_resized = src.resize(transformed.size, Image.Resampling.BILINEAR)
+        if comp_mode == "Blend overlay":
+            alpha = st.slider("Overlay opacity (Transformed)", 0.0, 1.0, value=0.5, step=0.05, key="geo_alpha")
+            comp_img = Image.blend(src_resized, transformed, alpha=alpha)
+        else:
+            comp_img = ImageChops.difference(src_resized, transformed)
+        st.image(comp_img, use_container_width=True)
 
     with st.expander("Notes & assumptions"):
         st.write(
@@ -1142,6 +1253,12 @@ def main() -> None:
             st.caption("An Interactive Linear Algebra Laboratory")
         page = st.radio("Navigation", PAGES, key="vectoria_nav", label_visibility="collapsed")
         st.toggle("Sound effects", value=False, key="sound_effects")
+
+        st.markdown("**Presenter Demos**")
+        st.button("Demo: Orthogonal Dot", use_container_width=True, key="demo_ortho", on_click=_apply_presenter_demo, args=("ortho",))
+        st.button("Demo: 3D Cross Product", use_container_width=True, key="demo_cross", on_click=_apply_presenter_demo, args=("cross3d",))
+        st.button("Demo: Chained 45° + 1.2×", use_container_width=True, key="demo_chain", on_click=_apply_presenter_demo, args=("chain",))
+
         st.markdown(
             f"""
             <div class="v-sidebar-card">
